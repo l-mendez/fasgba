@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { uploadGenericImageAction, deleteGenericImageAction } from "@/lib/actions/uploads"
 import { uploadNewsImageAction, deleteNewsImageAction } from "@/lib/actions/news"
+import { compressImage } from "@/lib/image-compress"
 
 interface ImageUploadProps {
   onImageUpload: (filePath: string, publicUrl: string) => void
@@ -61,7 +62,7 @@ export function ImageUpload({
 
     try {
       const fd = new FormData()
-      fd.append('file', file)
+      fd.append('file', await compressImage(file))
       const result = newsId
         ? await uploadNewsImageAction(Number(newsId), fd)
         : await uploadGenericImageAction(fd)

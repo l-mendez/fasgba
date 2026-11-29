@@ -21,6 +21,7 @@ import { toast } from "sonner"
 import { uploadProfesorImageAction } from "@/lib/actions/profesores"
 import { apiCall } from "@/lib/utils/apiClient"
 import type { ProfesorRow } from "@/lib/db-types"
+import { compressImage } from "@/lib/image-compress"
 
 interface Club {
   id: number
@@ -145,7 +146,7 @@ export function NuevoProfesorClient({ initialClubs }: NuevoProfesorClientProps) 
       if (selectedImage && result?.id) {
         try {
           const imageForm = new FormData()
-          imageForm.append('image', selectedImage)
+          imageForm.append('image', await compressImage(selectedImage))
           const uploadResult = await uploadProfesorImageAction(Number(result.id), imageForm)
           if (!uploadResult.ok) {
             throw new Error(uploadResult.error || 'No se pudo subir la foto')

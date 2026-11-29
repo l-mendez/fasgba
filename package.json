@@ -15,6 +15,7 @@
     "db:types": "supabase gen types typescript --remote --schema public > lib/database.types.ts",
     "migrate:ranking": "pnpm exec tsx scripts/migrate-ranking-to-supabase.ts",
     "shot": "node --env-file-if-exists=.env.local scripts/screenshot.mjs",
+    "storage:maintain": "node --env-file-if-exists=.env.local scripts/storage-maintenance.mjs",
     "test:email": "node scripts/test-email.js",
     "send:admin-update": "pnpm exec tsx scripts/send-admin-update.ts"
   },
@@ -85,6 +86,7 @@
     "eslint": "^10.16.0",
     "eslint-config-next": "^16.4.6",
     "postcss": "^8.5.34",
+    "sharp": "0.35.5",
     "tailwindcss": "^4.3.5",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"

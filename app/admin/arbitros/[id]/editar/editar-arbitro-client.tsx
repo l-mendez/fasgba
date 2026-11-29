@@ -22,6 +22,7 @@ import { toast } from "sonner"
 import { uploadArbitroImageAction, deleteArbitroImageAction } from "@/lib/actions/arbitros"
 import { apiCall } from "@/lib/utils/apiClient"
 import { getPublicImageUrl } from "@/lib/utils/storagePublicUrl"
+import { compressImage } from "@/lib/image-compress"
 
 interface FormData {
   name: string
@@ -87,7 +88,7 @@ export function EditarArbitroClient({ arbitro, initialClubs }: EditarArbitroClie
 
     try {
       const uploadFormData = new FormData()
-      uploadFormData.append('image', file)
+      uploadFormData.append('image', await compressImage(file))
 
       const result = await uploadArbitroImageAction(arbitro.id, uploadFormData)
 
