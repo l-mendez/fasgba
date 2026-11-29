@@ -1,8 +1,8 @@
-import { Suspense } from "react"
+import { Suspense, cache } from "react"
 import { notFound } from "next/navigation"
 import { createClient } from "@/lib/supabase/server"
 import {
-  getAllTournamentsWithDates,
+  getTournamentWithDatesById,
   transformTournamentToDisplay,
 } from "@/lib/tournamentUtils"
 import { getTournamentGames, getTournamentRounds } from "@/lib/gameUtils"
@@ -27,6 +27,11 @@ import {
 // Force dynamic rendering to ensure fresh data
 export const dynamic = 'force-dynamic'
 
+// One query per request, shared by generateMetadata and the page.
+const getTournament = cache(async (id: number) =>
+  getTournamentWithDatesById(await createClient(), id)
+)
+
 interface PageProps {
   params: Promise<{
     id: string
@@ -45,10 +50,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   }
 
   try {
-    const supabase = await createClient()
-    const tournamentsWithDates = await getAllTournamentsWithDates(supabase)
-    const tournament = tournamentsWithDates.find(t => t.id === tournamentId)
-    
+    const tournament = await getTournament(tournamentId)
+
     if (tournament) {
       return pageMetadata({
         title: tournament.title,
@@ -75,14 +78,9 @@ export default async function TournamentPage({ params }: PageProps) {
     notFound()
   }
 
-  let data: Awaited<ReturnType<typeof loadTournament>>
-  try {
-    data = await loadTournament(tournamentId)
-  } catch (error) {
-    console.error('Error loading tournament:', error)
-    notFound()
-  }
-  const { tournament, gamesByRound, totalRounds, registeredTeams } = data
+  // A missing tournament is a 404; a database failure must surface as a 5xx so
+  // crawlers retry later instead of dropping the page from the index.
+  const { tournament, gamesByRound, totalRounds, registeredTeams } = await loadTournament(tournamentId)
 
   return (
     <>
@@ -152,8 +150,7 @@ function tournamentJsonLd(tournament: TournamentDisplay): JsonLdObject {
 
 async function loadTournament(tournamentId: number) {
   const supabase = await createClient()
-  const tournamentsWithDates = await getAllTournamentsWithDates(supabase)
-  const tournamentWithDates = tournamentsWithDates.find(t => t.id === tournamentId)
+  const tournamentWithDates = await getTournament(tournamentId)
 
   if (!tournamentWithDates) {
     notFound()
