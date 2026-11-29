@@ -46,6 +46,27 @@ export async function getAllTournamentsWithDates(supabase: DbClient): Promise<To
 }
 
 /**
+ * Fetches one tournament with its dates, or null when it doesn't exist.
+ * Per-request pages must use this instead of filtering getAllTournamentsWithDates:
+ * the full table carries every tournament's image and exhausted the Supabase egress quota.
+ */
+export async function getTournamentWithDatesById(
+  supabase: DbClient,
+  id: number
+): Promise<TournamentWithDates | null> {
+  const { data, error } = await supabase
+    .from('tournaments')
+    .select('*, tournament_dates:tournamentdates(id, tournament_id, event_date)')
+    .eq('id', id)
+    .maybeSingle();
+
+  if (error) {
+    throw new Error(`Database error: ${error.message || 'Unknown error'}`);
+  }
+  return data;
+}
+
+/**
  * Fetches all tournaments from the database (legacy function for compatibility)
  */
 export async function getAllTournaments(supabase: DbClient): Promise<Omit<Tournament, 'registration_link'>[]> {

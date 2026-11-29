@@ -1,12 +1,11 @@
+import { cache } from "react"
 import { notFound } from "next/navigation"
 import { createClient } from "@/lib/supabase/server"
-import { 
-  getAllTournamentsWithDates, 
+import {
+  getTournamentWithDatesById,
   transformTournamentToDisplay,
-  type TournamentDisplay 
 } from "@/lib/tournamentUtils"
-import { getGameById, type GameDisplay } from "@/lib/gameUtils"
-import { ErrorAlert } from "@/components/error-alert"
+import { getGameById } from "@/lib/gameUtils"
 import { InfoPill } from "@/components/info-pill"
 import { formatArgentinaDateOnly } from "@/lib/dateUtils"
 import { Calendar, CheckCircle2, ChevronLeft, Clock, Hash, ListOrdered, PlayCircle } from "lucide-react"
@@ -47,6 +46,11 @@ async function gameBelongsToTournament(
   return one(data?.round)?.tournament_id === tournamentId
 }
 
+// One query per request, shared by generateMetadata and the page.
+const getTournament = cache(async (id: number) =>
+  getTournamentWithDatesById(await createClient(), id)
+)
+
 // Generate metadata
 export async function generateMetadata({ params }: { 
   params: Promise<{ id: string; 'id-partida': string }> 
@@ -57,9 +61,8 @@ export async function generateMetadata({ params }: {
   
   try {
     const supabase = await createClient()
-    const tournamentsWithDates = await getAllTournamentsWithDates(supabase)
-    const tournament = tournamentsWithDates.find(t => t.id === tournamentId)
-    
+    const tournament = await getTournament(tournamentId)
+
     if (!tournament) {
       return { title: 'Partida no encontrada' }
     }
@@ -98,36 +101,22 @@ export default async function GamePage({ params }: {
     notFound()
   }
 
-  let tournament: TournamentDisplay | null = null
-  let game: GameDisplay | null = null
-  let error: string | null = null
-
-  try {
-    const supabase = await createClient()
-    const tournamentsWithDates = await getAllTournamentsWithDates(supabase)
-    const tournamentWithDates = tournamentsWithDates.find(t => t.id === tournamentId)
-    
-    if (!tournamentWithDates) {
-      notFound()
-    }
-
-    tournament = transformTournamentToDisplay(tournamentWithDates)
-    const type = tournament.tournament_type || 'individual'
-    const [gameData, belongs] = await Promise.all([
-      getGameById(gameId, type),
-      gameBelongsToTournament(supabase, gameId, tournamentId, type),
-    ])
-
-    if (!gameData || !belongs) {
-      notFound()
-    }
-    game = gameData
-  } catch (err) {
-    console.error('Error loading tournament or game:', err)
-    error = 'Error al cargar la partida'
+  // A missing tournament or game is a 404; a database failure must surface as a
+  // 5xx so crawlers retry later instead of dropping the page from the index.
+  const supabase = await createClient()
+  const tournamentWithDates = await getTournament(tournamentId)
+  if (!tournamentWithDates) {
+    notFound()
   }
 
-  if (!tournament || !game) {
+  const tournament = transformTournamentToDisplay(tournamentWithDates)
+  const type = tournament.tournament_type || 'individual'
+  const [game, belongs] = await Promise.all([
+    getGameById(gameId, type),
+    gameBelongsToTournament(supabase, gameId, tournamentId, type),
+  ])
+
+  if (!game || !belongs) {
     notFound()
   }
 
@@ -192,7 +181,6 @@ export default async function GamePage({ params }: {
 
       <section className="w-full pt-6 pb-12 md:pt-8 md:pb-16">
         <div className="container px-4 md:px-6">
-          {error && <ErrorAlert message={error} className="mb-6" />}
           <ChessGameDisplay game={game} />
         </div>
       </section>
