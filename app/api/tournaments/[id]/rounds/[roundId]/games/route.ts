@@ -229,7 +229,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
         throw new Error('Failed to create team game')
       }
 
-      revalidatePartidasCache()
+      revalidatePartidasCache(tournamentIdNum, 'none')
       return apiSuccess(newGame, 201)
     } else {
       // Create individual game
@@ -253,7 +253,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
         throw new Error('Failed to create individual game')
       }
 
-      revalidatePartidasCache()
+      revalidatePartidasCache(tournamentIdNum, 'none')
       return apiSuccess(newGame, 201)
     }
   } catch (error) {

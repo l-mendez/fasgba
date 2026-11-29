@@ -1,5 +1,6 @@
 import { getAdminClient } from '@/lib/supabase/admin'
 import { NextRequest } from 'next/server'
+import { revalidatePartidasCache } from '@/lib/cache/partidas'
 import { apiSuccess, handleError, notFoundError, unauthorizedError, forbiddenError, validationError } from '@/lib/utils/apiResponse'
 import { ERROR_MESSAGES } from '@/lib/utils/constants'
 import { isUserClubAdmin } from '@/lib/clubUtils'
@@ -304,6 +305,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       }
     }
 
+    revalidatePartidasCache(tournamentIdNum, 'none')
     return apiSuccess(player, 201)
   } catch (error) {
     if (error instanceof z.ZodError) {
@@ -471,6 +473,7 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
       }
     }
 
+    revalidatePartidasCache(tournamentIdNum, 'all')
     return apiSuccess({ 
       message: 'Player removed from tournament successfully',
       details: {

@@ -144,7 +144,7 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
       return notFoundError('Match not found after update')
     }
 
-    revalidatePartidasCache()
+    revalidatePartidasCache(tournamentIdNum, 'all')
     return apiSuccess({
       match: updatedMatch,
       games_deleted: true,
@@ -245,7 +245,7 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
       throw new Error('Failed to delete match')
     }
 
-    revalidatePartidasCache()
+    revalidatePartidasCache(tournamentIdNum, 'all')
     return apiSuccess({
       message: 'Match deleted successfully',
       games_deleted: gamesCount || 0

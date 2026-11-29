@@ -5,31 +5,26 @@ import {
   Banknote,
   Calendar,
   CalendarClock,
-  CheckCircle2,
   ChevronLeft,
   Clock,
-  ExternalLink,
   ListOrdered,
   MapPin,
-  PlayCircle,
   Timer,
   User,
   Users,
   type LucideIcon,
 } from "lucide-react"
 
-import { Button } from "@/components/ui/button"
 import { InfoPill } from "@/components/info-pill"
 import {
   formatDateRange,
   getTournamentStatus,
-  TOURNAMENT_STATUS_TEXT,
   type TournamentDisplay,
 } from "@/lib/tournamentUtils"
-import type { TournamentStatus } from "@/lib/utils/constants"
 import { formatArgentinaDateOnly } from "@/lib/dateUtils"
 import { type GameDisplay } from "@/lib/gameUtils-client"
 import RoundsSection from "./rounds-section"
+import { RegistrationButton, TournamentStatusPill } from "./live-status"
 import { ChessResultsLink } from "@/components/chess-results/chess-results-link"
 
 interface TeamPlayerDisplay {
@@ -55,12 +50,6 @@ interface TournamentClientProps {
   registeredTeams?: RegisteredTeamDisplay[]
 }
 
-const STATUS_ICONS: Record<TournamentStatus, LucideIcon> = {
-  upcoming: CalendarClock,
-  ongoing: PlayCircle,
-  past: CheckCircle2,
-}
-
 function InfoItem({ icon: Icon, children }: { icon: LucideIcon; children: ReactNode }) {
   return (
     <li className="flex items-start gap-2">
@@ -78,6 +67,11 @@ export default function TournamentClient({
   registeredTeams = [],
 }: TournamentClientProps) {
   const status = getTournamentStatus(tournament)
+  const liveStatus = {
+    initial: status,
+    start: tournament.start_date.getTime(),
+    end: (tournament.end_date ?? tournament.start_date).getTime(),
+  }
   const isTeam = tournament.tournament_type === "team"
   // Planned rounds, or the rounds actually created if there are more.
   const rounds = Math.max(tournament.rounds || 0, initialTotalRounds)
@@ -101,7 +95,7 @@ export default function TournamentClient({
           </Link>
           <h1 className="text-3xl font-bold tracking-tight text-terracotta md:text-4xl">{tournament.title}</h1>
           <div className="flex flex-wrap gap-1.5">
-            <InfoPill icon={STATUS_ICONS[status]}>{TOURNAMENT_STATUS_TEXT[status]}</InfoPill>
+            <TournamentStatusPill {...liveStatus} />
             <InfoPill icon={isTeam ? Users : User}>{isTeam ? "Por equipos" : "Individual"}</InfoPill>
             <ChessResultsLink tnr={tournament.chess_results_tnr} />
           </div>
@@ -143,13 +137,8 @@ export default function TournamentClient({
                   {tournament.inscription_details && (
                     <p className="whitespace-pre-line text-muted-foreground">{tournament.inscription_details}</p>
                   )}
-                  {showRegistration && (
-                    <Button asChild className="mt-auto">
-                      <a href={tournament.registration_link!} target="_blank" rel="noopener noreferrer">
-                        Inscribirse
-                        <ExternalLink className="h-4 w-4" />
-                      </a>
-                    </Button>
+                  {showRegistration && tournament.registration_link && (
+                    <RegistrationButton href={tournament.registration_link} {...liveStatus} />
                   )}
                 </div>
               )}

@@ -1,4 +1,5 @@
 import { getAdminClient } from '@/lib/supabase/admin'
+import { IMAGE_CACHE_CONTROL } from '@/lib/imageUtils'
 import crypto from 'crypto'
 
 /**
@@ -74,7 +75,7 @@ export async function uploadImageWithDeduplication(
     const { error: uploadError } = await supabase.storage
       .from('images')
       .upload(filePath, new Uint8Array(fileBuffer), {
-        contentType: `image/${fileExt}`
+        contentType: `image/${fileExt}`, cacheControl: IMAGE_CACHE_CONTROL
       })
     
     if (uploadError) {
@@ -143,7 +144,7 @@ export async function uploadImagesWithDeduplication(
       const { error: uploadError } = await supabase.storage
         .from('images')
         .upload(filePath, new Uint8Array(imageInfo.buffer), {
-          contentType: `image/${fileExt}`
+          contentType: `image/${fileExt}`, cacheControl: IMAGE_CACHE_CONTROL
         })
       
       if (uploadError) {
@@ -239,7 +240,7 @@ export async function uploadClubImage(
     const { error: uploadError } = await supabase.storage
       .from('images')
       .upload(filePath, new Uint8Array(fileBuffer), {
-        contentType: `image/${fileExt}`
+        contentType: `image/${fileExt}`, cacheControl: IMAGE_CACHE_CONTROL
       })
     
     if (uploadError) {
@@ -354,7 +355,7 @@ export async function uploadArbitroImage(
     const { error: uploadError } = await supabase.storage
       .from('images')
       .upload(filePath, new Uint8Array(fileBuffer), {
-        contentType: `image/${fileExt}`
+        contentType: `image/${fileExt}`, cacheControl: IMAGE_CACHE_CONTROL
       })
 
     if (uploadError) {
@@ -474,7 +475,7 @@ export async function uploadProfesorImage(
 
   const { error } = await supabase.storage
     .from('images')
-    .upload(filePath, new Uint8Array(fileBuffer), { contentType: `image/${fileExt}` })
+    .upload(filePath, new Uint8Array(fileBuffer), { contentType: `image/${fileExt}`, cacheControl: IMAGE_CACHE_CONTROL })
 
   if (error) throw new Error('Failed to upload profesor image: ' + error.message)
   return { filePath }

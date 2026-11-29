@@ -82,7 +82,7 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
       throw new Error('Failed to delete round')
     }
 
-    revalidatePartidasCache()
+    revalidatePartidasCache(tournamentIdNum, 'all')
     return noContent()
   } catch (error) {
     return handleError(error)

@@ -127,7 +127,7 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
         return notFoundError('Game not found')
       }
 
-      revalidatePartidasCache()
+      revalidatePartidasCache(tournamentIdNum, gameIdNum)
       return apiSuccess(updatedGame)
     } else {
       // Update individual game
@@ -152,7 +152,7 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
         return notFoundError('Game not found')
       }
 
-      revalidatePartidasCache()
+      revalidatePartidasCache(tournamentIdNum, gameIdNum)
       return apiSuccess(updatedGame)
     }
   } catch (error) {
@@ -252,7 +252,7 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
       }
     }
 
-    revalidatePartidasCache()
+    revalidatePartidasCache(tournamentIdNum, gameIdNum)
     return noContent()
   } catch (error) {
     return handleError(error)

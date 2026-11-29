@@ -141,6 +141,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       throw new Error('Failed to create round')
     }
 
+    revalidatePartidasCache(tournamentIdNum, 'none')
     return apiSuccess(newRound, 201)
   } catch (error) {
     if (error instanceof z.ZodError) {
@@ -203,7 +204,7 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
       throw new Error('Failed to delete tournament rounds')
     }
 
-    revalidatePartidasCache()
+    revalidatePartidasCache(tournamentIdNum, 'all')
     return noContent()
   } catch (error) {
     return handleError(error)

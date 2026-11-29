@@ -21,5 +21,7 @@ export function revalidateClubsCache() {
   revalidatePath('/arbitraje')
   revalidatePath('/profesores')
   revalidatePath('/noticias/[id]', 'page')
+  // Registered teams on cached torneo pages show their club's name.
+  revalidatePath('/torneos/[id]', 'page')
   revalidatePartidoPages()
 }

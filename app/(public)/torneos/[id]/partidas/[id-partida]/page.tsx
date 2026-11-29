@@ -1,6 +1,7 @@
 import { cache } from "react"
 import { notFound } from "next/navigation"
-import { createClient } from "@/lib/supabase/server"
+import { getAdminClient } from "@/lib/supabase/admin"
+import type { DbClient } from "@/lib/db-types"
 import {
   getTournamentWithDatesById,
   transformTournamentToDisplay,
@@ -15,40 +16,47 @@ import { JsonLd } from "@/components/json-ld"
 import { breadcrumbJsonLd, pageMetadata } from "@/lib/seo"
 import ChessGameDisplay from "./components/chess-game-display"
 
-// Force dynamic rendering for SSR
-export const dynamic = 'force-dynamic'
+// Rendered on the first visit, then cached indefinitely: the empty
+// generateStaticParams opts the route into on-demand ISR. Never time-based.
+// revalidatePartidasCache / revalidateTorneosCache (lib/cache) purge it.
+export const revalidate = false
 
-type ServerClient = Awaited<ReturnType<typeof createClient>>
+export function generateStaticParams() {
+  return []
+}
 
 // PostgREST embeds many-to-one relations as objects, but the inferred type is an array.
 const one = <T,>(value: T | T[] | null | undefined) => (Array.isArray(value) ? value[0] : value)
 
 // Game ids are per table, so make sure the game belongs to the tournament in the URL.
 async function gameBelongsToTournament(
-  supabase: ServerClient,
+  supabase: DbClient,
   gameId: number,
   tournamentId: number,
   tournamentType: string
 ): Promise<boolean> {
   if (tournamentType === 'team') {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('match_games')
       .select('match:matches(round:rounds(tournament_id))')
       .eq('id', gameId)
       .maybeSingle()
+    if (error) throw new Error(`Database error: ${error.message}`)
     return one(one(data?.match)?.round)?.tournament_id === tournamentId
   }
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from('individual_games')
     .select('round:rounds(tournament_id)')
     .eq('id', gameId)
     .maybeSingle()
+  // A database error must not be cached as a 404.
+  if (error) throw new Error(`Database error: ${error.message}`)
   return one(data?.round)?.tournament_id === tournamentId
 }
 
-// One query per request, shared by generateMetadata and the page.
+// One query per render, shared by generateMetadata and the page.
 const getTournament = cache(async (id: number) =>
-  getTournamentWithDatesById(await createClient(), id)
+  getTournamentWithDatesById(getAdminClient(), id)
 )
 
 // Generate metadata
@@ -60,7 +68,7 @@ export async function generateMetadata({ params }: {
   const gameId = parseInt(partidaId)
   
   try {
-    const supabase = await createClient()
+    const supabase = getAdminClient()
     const tournament = await getTournament(tournamentId)
 
     if (!tournament) {
@@ -103,7 +111,7 @@ export default async function GamePage({ params }: {
 
   // A missing tournament or game is a 404; a database failure must surface as a
   // 5xx so crawlers retry later instead of dropping the page from the index.
-  const supabase = await createClient()
+  const supabase = getAdminClient()
   const tournamentWithDates = await getTournament(tournamentId)
   if (!tournamentWithDates) {
     notFound()
