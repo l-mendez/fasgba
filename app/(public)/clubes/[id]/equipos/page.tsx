@@ -22,7 +22,7 @@ async function loadClubTeams(rawId: string) {
   if (!clubId) return null
 
   const supabase = await createClient()
-  const [club, { data }] = await Promise.all([
+  const [club, { data, error }] = await Promise.all([
     getClubCached(clubId),
     supabase
       .from("teams")
@@ -30,6 +30,7 @@ async function loadClubTeams(rawId: string) {
       .eq("club_id", clubId)
       .order("name"),
   ])
+  if (error) throw error
   if (!club) return null
 
   const teams = (data ?? []).map((team) => ({

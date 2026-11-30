@@ -15,7 +15,7 @@ import { createClient as createServerClient } from "@/lib/supabase/server"
 import { PhoneLinks } from "./phone-links"
 import { getClubCached, parseClubId } from "./club-data"
 import { JsonLd } from "@/components/json-ld"
-import type { ClubWithStats } from "@/lib/clubUtils"
+import type { Club } from "@/lib/clubUtils"
 import { clubLocality } from "@/lib/clubLocality"
 import { getImageUrlNullable } from "@/lib/imageUtils"
 import { absoluteUrl, breadcrumbJsonLd, organizationRef, pageMetadata, type JsonLdObject } from "@/lib/seo"
@@ -50,7 +50,7 @@ export async function generateMetadata({ params }: ClubDetailPageProps): Promise
   return clubData.affiliated ? metadata : { ...metadata, robots: { index: false, follow: true } }
 }
 
-function clubJsonLd(club: ClubWithStats, imageUrl: string | null): JsonLdObject {
+function clubJsonLd(club: Club, imageUrl: string | null): JsonLdObject {
   const street = club.address?.split('\n')[0].trim()
   return {
     '@context': 'https://schema.org',
