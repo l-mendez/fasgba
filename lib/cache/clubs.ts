@@ -10,7 +10,7 @@ import { revalidatePartidoPages } from './partidos'
  */
 export function revalidateClubPages(clubId?: number) {
   if (clubId === undefined) {
-    revalidatePath('/clubes/[id]', 'layout')
+    revalidatePath('/(public)/clubes/[id]', 'layout')
     return
   }
   revalidatePath(`/clubes/${clubId}`)
@@ -42,9 +42,9 @@ export function revalidateClubsCache() {
   revalidatePath('/clubes')
   revalidatePath('/arbitraje')
   revalidatePath('/profesores')
-  revalidatePath('/noticias/[id]', 'page')
+  revalidatePath('/(public)/noticias/[id]', 'page')
   // Registered teams on cached torneo pages show their club's name.
-  revalidatePath('/torneos/[id]', 'page')
+  revalidatePath('/(public)/torneos/[id]', 'page')
   revalidatePartidoPages()
   revalidateClubPages()
 }
