@@ -54,27 +54,28 @@ export function RichTextEditor({ content, onChange, placeholder = "Escribe aquí
       attributes: {
         class: 'prose prose-sm sm:prose lg:prose-lg xl:prose-2xl prose-gray dark:prose-invert mx-auto focus:outline-none min-h-[200px] p-4 text-foreground',
       },
-      // Preserve the first pasted paragraph's text alignment: ProseMirror merges
-      // the slice's open first block into the destination paragraph and drops its
-      // attrs. We propagate textAlign to the empty destination before paste.
+      // Keep the first pasted paragraph's alignment. When a paste starts at the
+      // beginning of a paragraph, ProseMirror merges the slice's first block into
+      // it and keeps the destination's attrs, so a justified first paragraph lost
+      // its alignment (e.g. pasting over a selected draft). Mid-text pastes keep
+      // the destination's alignment.
       handlePaste: (view, _event, slice) => {
-        const firstNode = slice.content.firstChild
-        const align = firstNode?.attrs?.textAlign as string | undefined
-        if (!align || align === 'left') return false
+        const align = slice.content.firstChild?.attrs?.textAlign
+        if (typeof align !== 'string' || align === 'left') return false
 
         const { state } = view
         const { $from } = state.selection
-        for (let depth = $from.depth; depth >= 0; depth--) {
-          const node = $from.node(depth)
-          if (node.type.name !== 'paragraph' && node.type.name !== 'heading') continue
-          if (node.content.size > 0) break
-          const pos = $from.before(depth)
-          view.dispatch(
-            state.tr.setNodeMarkup(pos, undefined, { ...node.attrs, textAlign: align })
-          )
-          break
+        if (!$from.parent.isTextblock || $from.parentOffset > 0) return false
+
+        const start = $from.pos
+        const tr = state.tr.replaceSelection(slice)
+        const $start = tr.doc.resolve(tr.mapping.map(start, -1))
+        const block = $start.parent
+        if (block.isTextblock && 'textAlign' in block.attrs && block.attrs.textAlign !== align) {
+          tr.setNodeMarkup($start.before(), undefined, { ...block.attrs, textAlign: align })
         }
-        return false
+        view.dispatch(tr.scrollIntoView().setMeta('paste', true).setMeta('uiEvent', 'paste'))
+        return true
       },
     },
   })
