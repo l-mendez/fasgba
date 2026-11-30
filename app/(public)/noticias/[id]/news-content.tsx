@@ -80,13 +80,18 @@ function ImageGrid({ images }: { images: ImageItem[] }) {
   return (
     <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
       {images.map((image, i) => (
-        <a key={i} href={image.src} target="_blank" rel="noopener noreferrer" title={image.caption || undefined}>
-          <ContentImage
-            src={image.src}
-            alt={image.caption || "Imagen"}
-            className="aspect-[4/3] w-full rounded-lg border object-cover hover:border-amber"
-          />
-        </a>
+        <figure key={i}>
+          <a href={image.src} target="_blank" rel="noopener noreferrer">
+            <ContentImage
+              src={image.src}
+              alt={image.caption || "Imagen"}
+              className="aspect-[4/3] w-full rounded-lg border object-cover hover:border-amber"
+            />
+          </a>
+          {image.caption && (
+            <figcaption className="mt-1.5 text-center text-xs text-muted-foreground sm:text-sm">{image.caption}</figcaption>
+          )}
+        </figure>
       ))}
     </div>
   )
