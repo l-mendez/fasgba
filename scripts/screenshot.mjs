@@ -60,6 +60,10 @@ const send = (method, params = {}, sessionId) =>
     pending.set(id, (m) => (m.error ? fail(new Error(`${method}: ${m.error.message}`)) : ok(m.result)))
     ws.send(JSON.stringify({ id, method, params, sessionId }))
   })
+const LOAD_IMAGES = `Promise.all([...document.images].map((img) => {
+  img.loading = 'eager'
+  return img.complete ? 0 : new Promise((r) => { img.onload = img.onerror = r; setTimeout(r, 15000) })
+}))`
 const once = (method) => new Promise((resolve) => waiters.push({ method, resolve }))
 
 try {
@@ -81,7 +85,10 @@ try {
       const { entries, currentIndex } = await s('Page.getNavigationHistory')
       const landed = new URL(entries[currentIndex].url)
       if (landed.pathname !== new URL(base + path).pathname) console.warn(`redirected to ${landed.pathname}`)
-      await new Promise((r) => setTimeout(r, 1500)) // let client data and images settle
+      await new Promise((r) => setTimeout(r, 1500)) // let client data settle
+      // Lazy images below the fold never load in a single full-page capture: force and await them.
+      await s('Runtime.evaluate', { awaitPromise: true, expression: LOAD_IMAGES })
+      await new Promise((r) => setTimeout(r, 500)) // let decoded images paint
       const { data } = await s('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true })
       const file = join(outDir, `${slug}-${width}-${theme}${cookies.length ? '-auth' : ''}.png`)
       writeFileSync(file, Buffer.from(data, 'base64'))
