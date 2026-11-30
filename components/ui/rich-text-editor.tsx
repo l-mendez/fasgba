@@ -14,6 +14,7 @@ import {
   AlignLeft,
   AlignCenter,
   AlignRight,
+  AlignJustify,
   Quote,
   Undo,
   Redo
@@ -218,6 +219,15 @@ export function RichTextEditor({ content, onChange, placeholder = "Escribe aquí
           type="button"
         >
           <AlignRight className="h-4 w-4" />
+        </Button>
+
+        <Button
+          variant={editor.isActive({ textAlign: 'justify' }) ? 'default' : 'ghost'}
+          size="sm"
+          onClick={() => editor.chain().focus().setTextAlign('justify').run()}
+          type="button"
+        >
+          <AlignJustify className="h-4 w-4" />
         </Button>
 
         <div className="w-px h-6 bg-border mx-1" />
