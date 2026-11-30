@@ -1,4 +1,5 @@
-import { createClient } from "@/lib/supabase/server"
+// Public tournament data, read without cookies so cached pages can use it.
+import { getAdminClient } from "@/lib/supabase/admin"
 import type { DbRow, PlayerRow } from "@/lib/db-types"
 
 // Game interface for display
@@ -59,7 +60,7 @@ function toGameDisplay(game: GameFields, round: number | undefined, team?: TeamI
 
 // Fetch games for a tournament
 export async function getTournamentGames(tournamentId: number, tournamentType: string = 'individual'): Promise<Record<number, GameDisplay[]>> {
-  const supabase = await createClient()
+  const supabase = getAdminClient()
   
   try {
     if (tournamentType === 'team') {
@@ -70,8 +71,7 @@ export async function getTournamentGames(tournamentId: number, tournamentType: s
         .eq('tournament_id', tournamentId)
 
       if (roundsError) {
-        console.error('Error fetching tournament rounds:', roundsError)
-        return {}
+        throw new Error(`Error fetching tournament rounds: ${roundsError.message}`)
       }
 
       const roundIds = tournamentRounds?.map(r => r.id) || []
@@ -87,8 +87,7 @@ export async function getTournamentGames(tournamentId: number, tournamentType: s
         .in('round_id', roundIds)
 
       if (matchesError) {
-        console.error('Error fetching tournament matches:', matchesError)
-        return {}
+        throw new Error(`Error fetching tournament matches: ${matchesError.message}`)
       }
 
       const matchIds = tournamentMatches?.map(m => m.id) || []
@@ -120,8 +119,7 @@ export async function getTournamentGames(tournamentId: number, tournamentType: s
         .in('match_id', matchIds)
 
       if (error) {
-        console.error('Error fetching team games:', error)
-        return {}
+        throw new Error(`Error fetching team games: ${error.message}`)
       }
 
       let games: GameDisplay[] = (matchGames || []).map((game) => {
@@ -162,8 +160,7 @@ export async function getTournamentGames(tournamentId: number, tournamentType: s
         .eq('tournament_id', tournamentId)
 
       if (roundsError) {
-        console.error('Error fetching tournament rounds:', roundsError)
-        return {}
+        throw new Error(`Error fetching tournament rounds: ${roundsError.message}`)
       }
 
       const roundIds = tournamentRounds?.map(r => r.id) || []
@@ -190,8 +187,7 @@ export async function getTournamentGames(tournamentId: number, tournamentType: s
         .in('round_id', roundIds)
 
       if (error) {
-        console.error('Error fetching individual games:', error)
-        return {}
+        throw new Error(`Error fetching individual games: ${error.message}`)
       }
 
       let games: GameDisplay[] = (individualGames || []).map((game) => toGameDisplay(game, game.round?.round_number))
@@ -217,13 +213,13 @@ export async function getTournamentGames(tournamentId: number, tournamentType: s
     }
   } catch (error) {
     console.error('Error fetching tournament games:', error)
-    return {}
+    throw error
   }
 }
 
 // Fetch a specific game by ID
 export async function getGameById(gameId: number, tournamentType: string = 'individual'): Promise<GameDisplay | null> {
-  const supabase = await createClient()
+  const supabase = getAdminClient()
   
   try {
     if (tournamentType === 'team') {
@@ -248,12 +244,11 @@ export async function getGameById(gameId: number, tournamentType: string = 'indi
           )
         `)
         .eq('id', gameId)
-        .single()
+        .maybeSingle()
 
-      if (error || !matchGame) {
-        console.error('Error fetching team game:', error)
-        return null
-      }
+      // A database error must not be cached as a missing game.
+      if (error) throw new Error(`Error fetching team game: ${error.message}`)
+      if (!matchGame) return null
 
       // In team tournaments, teams alternate colors:
       // Odd boards (1,3,5): Club A plays white, Club B plays black
@@ -281,24 +276,23 @@ export async function getGameById(gameId: number, tournamentType: string = 'indi
           round:rounds(id, round_number)
         `)
         .eq('id', gameId)
-        .single()
+        .maybeSingle()
 
-      if (error || !individualGame) {
-        console.error('Error fetching individual game:', error)
-        return null
-      }
+      // A database error must not be cached as a missing game.
+      if (error) throw new Error(`Error fetching individual game: ${error.message}`)
+      if (!individualGame) return null
 
       return toGameDisplay(individualGame, individualGame.round?.round_number)
     }
   } catch (error) {
     console.error('Error fetching game by ID:', error)
-    return null
+    throw error
   }
 }
 
 // Get total rounds for a tournament from the database
 export async function getTournamentRounds(tournamentId: number): Promise<number> {
-  const supabase = await createClient()
+  const supabase = getAdminClient()
   
   try {
     const { data: rounds, error } = await supabase
@@ -308,20 +302,22 @@ export async function getTournamentRounds(tournamentId: number): Promise<number>
       .order('round_number', { ascending: false })
       .limit(1)
 
-    if (error || !rounds || rounds.length === 0) {
+    if (error) throw new Error(`Error fetching tournament rounds: ${error.message}`)
+    if (!rounds || rounds.length === 0) {
       // Fallback to tournament.rounds field
-      const { data: tournament } = await supabase
+      const { data: tournament, error: tournamentError } = await supabase
         .from('tournaments')
         .select('rounds')
         .eq('id', tournamentId)
-        .single()
-      
+        .maybeSingle()
+      if (tournamentError) throw new Error(`Error fetching tournament: ${tournamentError.message}`)
+
       return tournament?.rounds || 0
     }
 
     return rounds[0].round_number
   } catch (error) {
     console.error('Error fetching tournament rounds:', error)
-    return 0 // Unknown: never invent a round count
+    throw error
   }
 } 

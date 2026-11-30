@@ -2,6 +2,11 @@
 // public URL helpers) never builds a secret-key client.
 import { getAdminClient } from '@/lib/supabase/admin'
 
+// Image paths are unique per upload (hash + timestamp), so a file never changes:
+// browsers and the Supabase CDN may keep it for a year instead of re-downloading
+// it every hour (storage's default), which counts against the egress quota.
+export const IMAGE_CACHE_CONTROL = '31536000'
+
 /**
  * Generate a hash for a file to identify duplicates (browser-compatible)
  */
@@ -90,7 +95,7 @@ export async function uploadImageWithDeduplication(
     
     const { error: uploadError } = await getAdminClient().storage
       .from('images')
-      .upload(filePath, file)
+      .upload(filePath, file, { cacheControl: IMAGE_CACHE_CONTROL })
     
     if (uploadError) {
       throw new Error('Failed to upload image: ' + uploadError.message)

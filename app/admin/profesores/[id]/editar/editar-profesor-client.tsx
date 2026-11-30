@@ -22,6 +22,7 @@ import { uploadProfesorImageAction } from "@/lib/actions/profesores"
 import { apiCall } from "@/lib/utils/apiClient"
 import { getPublicImageUrl } from "@/lib/utils/storagePublicUrl"
 import { toast } from "sonner"
+import { compressImage } from "@/lib/image-compress"
 
 interface Club {
   id: number
@@ -92,7 +93,7 @@ export function EditarProfesorClient({ profesor, initialClubs }: EditarProfesorC
 
     try {
       const fd = new FormData()
-      fd.append('image', file)
+      fd.append('image', await compressImage(file))
 
       const result = await uploadProfesorImageAction(profesor.id, fd)
 

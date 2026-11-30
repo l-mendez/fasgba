@@ -46,19 +46,24 @@ export interface UpdateNewsInput {
 // Same columns PostgREST receives as before (it strips whitespace from select).
 const NEWS_SELECT = 'id, title, date, image, extract, text, tags, club_id, created_by_auth_id, created_at, updated_at'
 const NEWS_WITH_CLUB_SELECT = `${NEWS_SELECT}, club:clubs(id, name, address)` as const
+// Cards never show the body, and fetching all of them with it is megabytes of egress.
+const NEWS_CARD_WITH_CLUB_SELECT =
+  'id, title, date, image, extract, tags, club_id, created_by_auth_id, created_at, updated_at, club:clubs(id, name, address)'
 
-type NewsSelect = typeof NEWS_SELECT | typeof NEWS_WITH_CLUB_SELECT
+type NewsSelect = typeof NEWS_SELECT | typeof NEWS_WITH_CLUB_SELECT | typeof NEWS_CARD_WITH_CLUB_SELECT
 
 // Maps a news query row to the DTO, keeping the column order of the select and
 // only adding `club` when the query joined it.
-function toNewsWithClub(row: News | (News & { club: NewsWithClub['club'] })): NewsWithClub {
+function toNewsWithClub(
+  row: Omit<News, 'text'> & { text?: News['text']; club?: NewsWithClub['club'] }
+): NewsWithClub {
   const news: NewsWithClub = {
     id: row.id,
     title: row.title,
     date: row.date,
     image: row.image,
     extract: row.extract,
-    text: row.text,
+    text: row.text ?? '',
     tags: row.tags || [],
     club_id: row.club_id,
     created_by_auth_id: row.created_by_auth_id,
@@ -80,6 +85,8 @@ export interface NewsQueryOptions {
   authorId?: string // Now string (UUID) instead of number
   tags?: string[]
   include?: Array<'author' | 'club'>
+  /** false skips the article body (returned as ''); only applies with the club join. */
+  withText?: boolean
   offset?: number
 }
 
@@ -144,15 +151,18 @@ export async function getAllNews(options: NewsQueryOptions = {}): Promise<{ data
     authorId,
     tags,
     include = ['author', 'club'],
+    withText = true,
     offset: explicitOffset,
   } = options
 
   const offset = explicitOffset ?? (page - 1) * limit
 
   const filters = { search, clubScope, clubId, authorId, tags, orderBy, order, offset, limit }
-  const { data, error, count } = include.includes('club')
-    ? await buildNewsListQuery(NEWS_WITH_CLUB_SELECT, filters)
-    : await buildNewsListQuery(NEWS_SELECT, filters)
+  const { data, error, count } = !include.includes('club')
+    ? await buildNewsListQuery(NEWS_SELECT, filters)
+    : withText
+      ? await buildNewsListQuery(NEWS_WITH_CLUB_SELECT, filters)
+      : await buildNewsListQuery(NEWS_CARD_WITH_CLUB_SELECT, filters)
 
   if (error) {
     console.error('Error fetching news:', error)

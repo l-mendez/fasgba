@@ -1,6 +1,6 @@
 import { Suspense, cache } from "react"
 import { notFound } from "next/navigation"
-import { createClient } from "@/lib/supabase/server"
+import { getAdminClient } from "@/lib/supabase/admin"
 import {
   getTournamentWithDatesById,
   transformTournamentToDisplay,
@@ -24,12 +24,18 @@ import {
   type JsonLdObject,
 } from "@/lib/seo"
 
-// Force dynamic rendering to ensure fresh data
-export const dynamic = 'force-dynamic'
+// Rendered on the first visit, then cached indefinitely: the empty
+// generateStaticParams opts the route into on-demand ISR. Never time-based.
+// revalidatePartidasCache / revalidateTorneosCache (lib/cache) purge it.
+export const revalidate = false
 
-// One query per request, shared by generateMetadata and the page.
+export function generateStaticParams() {
+  return []
+}
+
+// One query per render, shared by generateMetadata and the page.
 const getTournament = cache(async (id: number) =>
-  getTournamentWithDatesById(await createClient(), id)
+  getTournamentWithDatesById(getAdminClient(), id)
 )
 
 interface PageProps {
@@ -149,7 +155,7 @@ function tournamentJsonLd(tournament: TournamentDisplay): JsonLdObject {
 }
 
 async function loadTournament(tournamentId: number) {
-  const supabase = await createClient()
+  const supabase = getAdminClient()
   const tournamentWithDates = await getTournament(tournamentId)
 
   if (!tournamentWithDates) {
@@ -167,14 +173,18 @@ async function loadTournament(tournamentId: number) {
           .from('tournament_teams')
           .select('team_id, teams(id, name, club_id, clubs(id, name))')
           .eq('tournament_id', tournamentId)
-      : Promise.resolve({ data: [] }),
+      : Promise.resolve({ data: [], error: null }),
     tournament.tournament_type === 'team'
       ? supabase
           .from('tournament_team_players')
           .select('team_id, players(id, full_name, fide_id, rating)')
           .eq('tournament_id', tournamentId)
-      : Promise.resolve({ data: [] })
+      : Promise.resolve({ data: [], error: null })
   ])
+
+  // A failed query must not be cached as a tournament without teams.
+  const queryError = registeredTeamsResult.error ?? teamPlayersResult.error
+  if (queryError) throw new Error(`Database error: ${queryError.message}`)
 
   // Group players by team
   const playersByTeam: Record<number, { id: number; full_name: string; fide_id?: string; rating?: number }[]> = {}

@@ -1,5 +1,6 @@
 import { getAdminClient } from '@/lib/supabase/admin'
 import { NextRequest } from 'next/server'
+import { revalidateAllTorneoPages } from '@/lib/cache/partidas'
 import { apiSuccess, handleError, notFoundError, validationError, forbiddenError } from '@/lib/utils/apiResponse'
 import { requireAuth, getClubAdminClubIds } from '@/lib/middleware/auth'
 import { rateLimit } from '@/lib/middleware/rateLimit'
@@ -139,6 +140,8 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
       throw new Error('Failed to update player')
     }
 
+    // Player names show on every torneo and game page they played in.
+    revalidateAllTorneoPages()
     return apiSuccess(player)
   } catch (error) {
     if (error instanceof z.ZodError) {
@@ -197,6 +200,8 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
       throw new Error('Failed to delete player')
     }
 
+    // Player names show on every torneo and game page they played in.
+    revalidateAllTorneoPages()
     return apiSuccess({
       message: 'Player deleted successfully',
       deletedPlayer: { id: player.id, full_name: player.full_name },

@@ -1,5 +1,6 @@
 import { getAdminClient } from '@/lib/supabase/admin'
 import { NextRequest } from 'next/server'
+import { revalidatePartidasCache } from '@/lib/cache/partidas'
 import { apiSuccess, handleError, notFoundError, validationError, unauthorizedError, forbiddenError } from '@/lib/utils/apiResponse'
 import { ERROR_MESSAGES } from '@/lib/utils/constants'
 import { z } from 'zod'
@@ -168,6 +169,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       throw new Error('Failed to create match')
     }
 
+    revalidatePartidasCache(tournamentIdNum, 'none')
     return apiSuccess(newMatch, 201)
   } catch (error) {
     return handleError(error)

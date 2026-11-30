@@ -1,5 +1,6 @@
 import { getAdminClient } from '@/lib/supabase/admin'
 import { NextRequest } from 'next/server'
+import { revalidatePartidasCache } from '@/lib/cache/partidas'
 import { apiSuccess, handleError, notFoundError, validationError } from '@/lib/utils/apiResponse'
 import { ERROR_MESSAGES } from '@/lib/utils/constants'
 
@@ -157,6 +158,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       throw new Error('Failed to register team for tournament')
     }
 
+    revalidatePartidasCache(tournamentIdNum, 'none')
     return apiSuccess(newRegistration, 201)
   } catch (error) {
     return handleError(error)

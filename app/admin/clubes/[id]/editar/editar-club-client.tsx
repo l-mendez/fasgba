@@ -15,6 +15,7 @@ import { uploadClubImageAction, deleteClubImageAction } from "@/lib/actions/club
 import { apiCall } from "@/lib/utils/apiClient"
 import { getPublicImageUrl } from "@/lib/utils/storagePublicUrl"
 import { toast } from "sonner"
+import { compressImage } from "@/lib/image-compress"
 
 interface FormData {
   name: string
@@ -74,7 +75,7 @@ export function EditarClubClient({ club }: EditarClubClientProps) {
     try {
       // Create form data for upload
       const formData = new FormData()
-      formData.append('image', file)
+      formData.append('image', await compressImage(file))
 
       // Upload image via server action
       const result = await uploadClubImageAction(club.id, formData)

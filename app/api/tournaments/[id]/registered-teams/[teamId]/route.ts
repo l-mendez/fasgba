@@ -1,5 +1,6 @@
 import { getAdminClient } from '@/lib/supabase/admin'
 import { NextRequest } from 'next/server'
+import { revalidatePartidasCache } from '@/lib/cache/partidas'
 import { apiSuccess, handleError, notFoundError, validationError } from '@/lib/utils/apiResponse'
 import { ERROR_MESSAGES } from '@/lib/utils/constants'
 
@@ -119,6 +120,7 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
       throw new Error('Failed to remove team from tournament')
     }
 
+    revalidatePartidasCache(tournamentIdNum, 'none')
     return apiSuccess({
       message: 'Team removed from tournament successfully',
       details: {

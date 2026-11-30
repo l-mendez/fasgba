@@ -22,6 +22,7 @@ import { toast } from "sonner"
 import { uploadArbitroImageAction } from "@/lib/actions/arbitros"
 import { apiCall } from "@/lib/utils/apiClient"
 import type { ArbitroRow } from "@/lib/db-types"
+import { compressImage } from "@/lib/image-compress"
 
 interface FormData {
   name: string
@@ -141,7 +142,7 @@ export function NuevoArbitroClient({ initialClubs }: NuevoArbitroClientProps) {
       if (selectedFile && result?.id) {
         try {
           const uploadFormData = new globalThis.FormData()
-          uploadFormData.append('image', selectedFile)
+          uploadFormData.append('image', await compressImage(selectedFile))
 
           const uploadResult = await uploadArbitroImageAction(Number(result.id), uploadFormData)
           if (!uploadResult.ok) {

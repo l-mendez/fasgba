@@ -32,12 +32,12 @@ export const metadata: Metadata = pageMetadata({
   path: '/noticias',
 })
 
-// Ship the full news catalog as card metadata. The heavy article body (`text`)
-// is dropped here so the client payload stays small.
+// Ship the full news catalog as card metadata, without the heavy article body
+// (`text`): it is never fetched, keeping both egress and the client payload small.
 const getCachedAllNews = unstable_cache(
   async (): Promise<NewsDisplay[]> => {
-    const { data } = await getAllNews({ limit: MAX_NEWS, include: ["club"] })
-    return data.map((item) => ({ ...item, text: "" }))
+    const { data } = await getAllNews({ limit: MAX_NEWS, include: ["club"], withText: false })
+    return data
   },
   ["noticias-all-news"],
   { revalidate: false, tags: ["news"] }

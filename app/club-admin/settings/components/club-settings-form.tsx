@@ -30,6 +30,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { toast } from "sonner"
+import { compressImage } from "@/lib/image-compress"
 
 // Form schema based on the club data structure
 const clubSettingsSchema = z.object({
@@ -91,7 +92,7 @@ export function ClubSettingsForm({ club }: ClubSettingsFormProps) {
 
       // Create form data
       const formData = new FormData()
-      formData.append('image', file)
+      formData.append('image', await compressImage(file))
 
       // Upload the image via server action
       const result = await uploadClubImageAction(club.id, formData)

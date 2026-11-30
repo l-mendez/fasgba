@@ -1,5 +1,6 @@
 import { uploadNewsImagesAction } from "@/lib/actions/news"
 import { NEWS_BLOCK_TYPES, type NewsBlockContent } from "@/components/news/types"
+import { compressImage } from "@/lib/image-compress"
 
 interface UploadProgressUpdater {
   (update: { current: number; total: number; isUploading: boolean } | ((prev: { current: number; total: number; isUploading: boolean }) => { current: number; total: number; isUploading: boolean })): void
@@ -42,9 +43,10 @@ export async function processNewsContent(
 
         try {
           const formData = new FormData()
+          const files = await Promise.all(chunk.map((imageInfo) => compressImage(imageInfo.file)))
           chunk.forEach((imageInfo, chunkIndex) => {
             const originalIndex = i + chunkIndex
-            formData.append(`file-${chunkIndex}`, imageInfo.file)
+            formData.append(`file-${chunkIndex}`, files[chunkIndex])
             formData.append(`prefix-${chunkIndex}`, imageInfo.prefix)
             if (imageInfo.blockIndex !== undefined) {
               formData.append(`blockIndex-${chunkIndex}`, imageInfo.blockIndex.toString())
@@ -143,8 +145,9 @@ export async function processImageUploadsInChunks(
 
       try {
         const formData = new FormData()
-        chunk.forEach((file, chunkIndex) => {
-          formData.append(`file-${chunkIndex}`, file)
+        const files = await Promise.all(chunk.map(compressImage))
+        chunk.forEach((_, chunkIndex) => {
+          formData.append(`file-${chunkIndex}`, files[chunkIndex])
           formData.append(`prefix-${chunkIndex}`, `block-${i + chunkIndex}`)
         })
 

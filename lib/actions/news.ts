@@ -1,6 +1,7 @@
 'use server'
 
 import { createClient } from '@/lib/supabase/server'
+import { IMAGE_CACHE_CONTROL } from '@/lib/imageUtils'
 import { requireAuthAction, mapErrorToResult, type ActionError } from '@/lib/actions/auth'
 import { ForbiddenError } from '@/lib/middleware/auth'
 import { canUserEditNews, getNewsById, updateNews, deleteNews } from '@/lib/newsUtils'
@@ -34,7 +35,7 @@ export async function uploadNewsImageAction(newsId: number, formData: FormData):
     const fileName = `${Date.now()}-${Math.random().toString(36).substring(2, 15)}.${fileExt}`
     const filePath = `news/blocks/${fileName}`
 
-    const { error: uploadError } = await supabase.storage.from('images').upload(filePath, file)
+    const { error: uploadError } = await supabase.storage.from('images').upload(filePath, file, { cacheControl: IMAGE_CACHE_CONTROL })
     if (uploadError) throw new Error('Failed to upload image: ' + uploadError.message)
 
     const { data: { publicUrl } } = supabase.storage.from('images').getPublicUrl(filePath)
