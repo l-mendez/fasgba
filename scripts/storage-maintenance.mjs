@@ -64,7 +64,11 @@ async function referencedText() {
   ]
   const rows = (await Promise.all(sources.map(([t, c]) => selectAll(t, c)))).flat()
   const text = rows.flatMap((row) => Object.values(row)).filter(Boolean).join('\n')
-  return `${text}\n${decodeURIComponent(text)}`
+  // Decode %XX runs one at a time: news text can contain a bare "%".
+  const decoded = text.replace(/(%[0-9A-Fa-f]{2})+/g, (run) => {
+    try { return decodeURIComponent(run) } catch { return run }
+  })
+  return `${text}\n${decoded}`
 }
 
 async function orphans() {
