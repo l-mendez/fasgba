@@ -1,5 +1,6 @@
 import { getAdminClient } from '@/lib/supabase/admin'
 import { NextRequest } from 'next/server'
+import { revalidateClubTeamsCache } from '@/lib/cache/clubs'
 import { apiSuccess, handleError, notFoundError, validationError, unauthorizedError, forbiddenError } from '@/lib/utils/apiResponse'
 import { createTeamSchema } from '@/lib/schemas/teamSchemas'
 import { isUserClubAdmin } from '@/lib/clubUtils'
@@ -128,6 +129,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       throw new Error('Failed to create team')
     }
 
+    revalidateClubTeamsCache(clubIdNum)
     return apiSuccess(team, 201)
   } catch (error) {
     return handleError(error)

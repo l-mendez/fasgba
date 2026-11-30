@@ -18,14 +18,12 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
     // Check if user follows this club
     const { data, error } = await supabase
       .from('user_follows_club')
-      .select('*')
+      .select('club_id')
       .eq('club_id', parseInt(resolvedParams.clubId))
       .eq('auth_id', user.id)
-      .single()
+      .maybeSingle()
 
-    if (error && error.code !== 'PGRST116') { // PGRST116 = no rows returned
-      throw error
-    }
+    if (error) throw error
 
     return apiSuccess({ isFollowing: !!data })
   } catch (error) {

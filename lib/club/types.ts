@@ -44,7 +44,6 @@ export interface ClubNews {
   date: string | null
   image: string | null
   extract: string | null
-  text: string
   tags: string[]
   created_by_auth_id: string | null
   created_at: string | null

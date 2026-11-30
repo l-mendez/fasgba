@@ -1,4 +1,5 @@
 import { getAdminClient } from '@/lib/supabase/admin'
+import { getAuthorsById } from '@/lib/auth/authors'
 import { createClient as createServerClient } from './supabase/server'
 import { deleteNewsImages } from './imageUtils.server'
 import { getArgentinaDateInputValue } from './dateUtils'
@@ -172,64 +173,14 @@ export async function getAllNews(options: NewsQueryOptions = {}): Promise<{ data
   // Process the data and fetch author information if needed
   let processedData: NewsDisplay[] = (data || []).map(toNewsWithClub)
 
-  // Fetch author information if included - BATCH fetch to avoid N+1 queries
   if (include.includes('author')) {
-    // Collect unique author IDs
-    const authorIds = [...new Set(
-      processedData
-        .map(item => item.created_by_auth_id)
-        .filter((id): id is string => id !== null && id !== undefined)
-    )]
-
-    // Batch fetch all authors in one call (max 50 at a time to avoid limits)
-    const authorMap = new Map<string, { email?: string; name?: string }>()
-
-    if (authorIds.length > 0) {
-      try {
-        // Fetch users in batches of 50
-        const batchSize = 50
-        for (let i = 0; i < authorIds.length; i += batchSize) {
-          const batchIds = authorIds.slice(i, i + batchSize)
-          const { data: usersData } = await supabase.auth.admin.listUsers({
-            page: 1,
-            perPage: batchSize
-          })
-
-          // Filter to only our needed users and map them
-          if (usersData?.users) {
-            for (const user of usersData.users) {
-              if (batchIds.includes(user.id)) {
-                const nombre = user.user_metadata?.nombre || ''
-                const apellido = user.user_metadata?.apellido || ''
-                authorMap.set(user.id, {
-                  email: user.email,
-                  name: nombre && apellido ? `${nombre} ${apellido}` : (nombre || apellido || undefined)
-                })
-              }
-            }
-          }
-        }
-      } catch (error) {
-        console.warn('Could not batch fetch author info:', error)
-      }
-    }
-
-    // Map author info to news items
-    processedData = processedData.map(item => {
-      const authorInfo = item.created_by_auth_id ? authorMap.get(item.created_by_auth_id) : undefined
-      return {
-        ...item,
-        author_email: authorInfo?.email,
-        author_name: authorInfo?.name
-      }
+    const authors = await getAuthorsById(supabase, processedData.map((item) => item.created_by_auth_id))
+    processedData = processedData.map((item) => {
+      const author = item.created_by_auth_id ? authors.get(item.created_by_auth_id) : undefined
+      return { ...item, author_email: author?.email, author_name: author?.name }
     })
   } else {
-    // Add undefined author fields if not including author info
-    processedData = processedData.map(item => ({
-      ...item,
-      author_email: undefined,
-      author_name: undefined
-    }))
+    processedData = processedData.map((item) => ({ ...item, author_email: undefined, author_name: undefined }))
   }
 
   return {
@@ -257,28 +208,10 @@ export async function getNewsById(id: number, include: Array<'author' | 'club'> 
 
   const newsData: NewsDisplay = toNewsWithClub(data)
 
-  // Fetch author information if included
-  if (include.includes('author')) {
-    let author_email: string | undefined = undefined
-    let author_name: string | undefined = undefined
-
-    if (newsData.created_by_auth_id) {
-      try {
-        const { data: userData, error: userError } = await supabase.auth.admin.getUserById(newsData.created_by_auth_id)
-
-        if (!userError && userData.user) {
-          author_email = userData.user.email || undefined
-          const nombre = userData.user.user_metadata?.nombre || ''
-          const apellido = userData.user.user_metadata?.apellido || ''
-          author_name = nombre && apellido ? `${nombre} ${apellido}` : (nombre || apellido || undefined)
-        }
-      } catch (error) {
-        console.warn(`Could not fetch author info for news ${newsData.id}:`, error)
-      }
-    }
-
-    newsData.author_email = author_email
-    newsData.author_name = author_name
+  if (include.includes('author') && newsData.created_by_auth_id) {
+    const author = (await getAuthorsById(supabase, [newsData.created_by_auth_id])).get(newsData.created_by_auth_id)
+    newsData.author_email = author?.email
+    newsData.author_name = author?.name
   }
 
   return newsData
@@ -471,22 +404,13 @@ export async function getNewsCount(filters: Partial<NewsQueryOptions> = {}): Pro
 }
 
 /**
- * Gets related news based on tags
+ * Latest news sharing a tag with the given article, excluding it. Takes the
+ * article's tags instead of refetching it, and skips the article bodies.
  */
-export async function getRelatedNews(newsId: number, limit: number = 4): Promise<NewsDisplay[]> {
-  // First get the current news item to find its tags
-  const currentNews = await getNewsById(newsId, [])
-  if (!currentNews || !currentNews.tags || currentNews.tags.length === 0) {
-    return []
-  }
+export async function getRelatedNews(newsId: number, tags: string[] | null, limit: number = 4): Promise<NewsDisplay[]> {
+  if (!tags || tags.length === 0) return []
 
-  const { data } = await getAllNews({
-    limit,
-    tags: currentNews.tags,
-    include: ['club']
-  })
-
-  // Filter out the current news item
+  const { data } = await getAllNews({ limit, tags, include: ['club'], withText: false })
   return data.filter(news => news.id !== newsId)
 }
 

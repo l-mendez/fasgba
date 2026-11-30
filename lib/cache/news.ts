@@ -1,4 +1,5 @@
 import { revalidatePath, revalidateTag } from 'next/cache'
+import { revalidateClubPages } from './clubs'
 
 // Invalidate the cached public news pages after a news mutation (create, edit,
 // delete). Mirrors the 'news' tag used by getCachedAllNews/getCachedTags in
@@ -14,4 +15,6 @@ export function revalidateNewsCache() {
   revalidatePath('/')
   revalidatePath('/noticias')
   revalidatePath('/noticias/[id]', 'page')
+  // Club pages list their latest news.
+  revalidateClubPages()
 }

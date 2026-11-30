@@ -1,4 +1,5 @@
 import { revalidatePath, revalidateTag } from 'next/cache'
+import { revalidateClubPages } from './clubs'
 import { revalidateAllTorneoPages } from './partidas'
 import { revalidatePartidoPages } from './partidos'
 
@@ -15,4 +16,6 @@ export function revalidateTorneosCache() {
   revalidatePath('/torneos')
   revalidatePartidoPages()
   revalidateAllTorneoPages()
+  // /clubes/[id]/equipos lists each team's tournaments by title.
+  revalidateClubPages()
 }

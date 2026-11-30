@@ -4,14 +4,11 @@ import { notFound } from "next/navigation"
 import { ChevronLeft, ChevronRight, Mail, MapPin, Phone, Clock, Calendar, User, Heart, ImageIcon, Tag, Users } from "lucide-react"
 import { Metadata } from "next"
 
-import { Button } from "@/components/ui/button"
 import { InfoPill } from "@/components/info-pill"
 import { formatArgentinaDateOnly } from "@/lib/dateUtils"
-import { getClubNews, isUserFollowingClubServer, getClubFollowersCount } from "@/lib/clubUtils"
-import { getCurrentUserServer } from "@/lib/auth-server"
-import { ClubFollowButton } from "@/components/club-follow-button"
-import { createClient } from "@/lib/supabase/client"
-import { createClient as createServerClient } from "@/lib/supabase/server"
+import { getClubNews } from "@/lib/clubUtils"
+import { getAdminClient } from "@/lib/supabase/admin"
+import { ClubFollowControl } from "./club-follow-control"
 import { PhoneLinks } from "./phone-links"
 import { getClubCached, parseClubId } from "./club-data"
 import { JsonLd } from "@/components/json-ld"
@@ -20,8 +17,15 @@ import { clubLocality } from "@/lib/clubLocality"
 import { getImageUrlNullable } from "@/lib/imageUtils"
 import { absoluteUrl, breadcrumbJsonLd, organizationRef, pageMetadata, type JsonLdObject } from "@/lib/seo"
 
-// Force dynamic rendering for SSR
-export const dynamic = 'force-dynamic'
+// Rendered on the first visit, then cached indefinitely: the empty
+// generateStaticParams opts the route into on-demand ISR. Never time-based.
+// revalidateClubPages (lib/cache/clubs) purges it on club, news, team,
+// tournament and follow changes. Per-viewer follow state loads client-side.
+export const revalidate = false
+
+export function generateStaticParams() {
+  return []
+}
 
 interface ClubDetailPageProps {
   params: Promise<{
@@ -74,20 +78,21 @@ function clubJsonLd(club: Club, imageUrl: string | null): JsonLdObject {
   }
 }
 
+// Failures throw rather than fall back to empty values, which would be cached.
 async function loadClubData(clubId: number) {
   const club = await getClubCached(clubId)
   if (!club) return null
 
-  const user = await getCurrentUserServer()
-  const supabase = await createServerClient()
-  const [news, followersCount, isFollowing, teamsResult] = await Promise.all([
-    getClubNews(clubId, 5).catch(() => []),
-    getClubFollowersCount(clubId).catch(() => 0),
-    user ? isUserFollowingClubServer(clubId, user.id).catch(() => false) : false,
+  const supabase = getAdminClient()
+  const [news, followersResult, teamsResult] = await Promise.all([
+    getClubNews(clubId, 5),
+    supabase.from('user_follows_club').select('auth_id', { count: 'exact', head: true }).eq('club_id', clubId),
     supabase.from('teams').select('id', { count: 'exact', head: true }).eq('club_id', clubId),
   ])
+  const countError = followersResult.error ?? teamsResult.error
+  if (countError) throw new Error(`Database error: ${countError.message}`)
 
-  return { club, user, news, followersCount, isFollowing, teamsCount: teamsResult.count ?? 0 }
+  return { club, news, followersCount: followersResult.count ?? 0, teamsCount: teamsResult.count ?? 0 }
 }
 
 const linkClass = "hover:text-foreground hover:underline"
@@ -96,11 +101,8 @@ export default async function ClubDetailPage({ params }: ClubDetailPageProps) {
   const clubId = parseClubId((await params).id)
   const data = clubId ? await loadClubData(clubId) : null
   if (!data) notFound()
-  const { club, user, news, followersCount, isFollowing, teamsCount } = data
-
-  const imageUrl = club.image
-    ? createClient().storage.from('images').getPublicUrl(club.image).data.publicUrl
-    : null
+  const { club, news, followersCount, teamsCount } = data
+  const imageUrl = getImageUrlNullable(club.image)
 
   return (
     <>
@@ -144,15 +146,7 @@ export default async function ClubDetailPage({ params }: ClubDetailPageProps) {
             <div className="min-w-0 flex-1 space-y-3">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <h1 className="break-words text-3xl font-bold tracking-tight text-terracotta md:text-4xl">{club.name}</h1>
-                {user ? (
-                  <ClubFollowButton clubId={club.id} initialIsFollowing={isFollowing} isUserAuthenticated />
-                ) : (
-                  <Button asChild variant="outline" size="icon">
-                    <Link href={`/login?redirect=/clubes/${club.id}`} aria-label="Seguir club" title="Seguir club">
-                      <Heart />
-                    </Link>
-                  </Button>
-                )}
+                <ClubFollowControl clubId={club.id} />
               </div>
 
               <ul className="space-y-1.5 text-sm text-muted-foreground">

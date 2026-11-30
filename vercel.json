@@ -3,6 +3,7 @@
   "framework": "nextjs",
   "buildCommand": "pnpm run build",
   "installCommand": "pnpm install --frozen-lockfile",
+  "ignoreCommand": "[ \"$VERCEL_ENV\" != production ]",
   "crons": [
     { "path": "/api/cron/chess-results", "schedule": "0 6 * * 1" }
   ]

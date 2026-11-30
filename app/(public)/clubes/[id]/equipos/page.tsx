@@ -1,12 +1,20 @@
+import { cache } from "react"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { ChevronLeft, Trophy, Users } from "lucide-react"
 import type { Metadata } from "next"
 
 import { JsonLd } from "@/components/json-ld"
-import { createClient } from "@/lib/supabase/server"
+import { getAdminClient } from "@/lib/supabase/admin"
 import { breadcrumbJsonLd, pageMetadata } from "@/lib/seo"
 import { getClubCached, parseClubId } from "../club-data"
+
+// Cached on first visit like the club page; revalidateClubPages purges it.
+export const revalidate = false
+
+export function generateStaticParams() {
+  return []
+}
 
 interface PageProps {
   params: Promise<{ id: string }>
@@ -16,12 +24,13 @@ interface PageProps {
 const one = <T,>(value: T | T[] | null | undefined) => (Array.isArray(value) ? value[0] : value)
 
 // Public, read-only team list with the tournaments each team played.
-// Team management lives in /club-admin/equipos.
-async function loadClubTeams(rawId: string) {
+// Team management lives in /club-admin/equipos. One query per render, shared
+// by generateMetadata and the page.
+const loadClubTeams = cache(async (rawId: string) => {
   const clubId = parseClubId(rawId)
   if (!clubId) return null
 
-  const supabase = await createClient()
+  const supabase = getAdminClient()
   const [club, { data, error }] = await Promise.all([
     getClubCached(clubId),
     supabase
@@ -42,7 +51,7 @@ async function loadClubTeams(rawId: string) {
       .sort((a, b) => b.id - a.id),
   }))
   return { club, teams }
-}
+})
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const data = await loadClubTeams((await params).id)

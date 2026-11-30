@@ -1,15 +1,19 @@
 import { getAdminClient } from '@/lib/supabase/admin'
+import { getAuthorsById } from '@/lib/auth/authors'
 import type { DbRow, TournamentRow } from '@/lib/db-types'
 import type { ClubNews, DateFilterOptions } from './types'
 
+// List columns only: the article body (avg ~8 KB) is never shown in lists.
+const CLUB_NEWS_SELECT = 'id, title, date, image, extract, tags, created_by_auth_id, created_at, updated_at'
+
 /**
- * Gets news from a club
+ * Gets news from a club, newest first
  */
 export async function getClubNews(clubId: number, limit?: number): Promise<ClubNews[]> {
   const supabase = getAdminClient()
   let query = supabase
     .from('news')
-    .select('*')
+    .select(CLUB_NEWS_SELECT)
     .eq('club_id', clubId)
     .order('date', { ascending: false })
 
@@ -24,38 +28,12 @@ export async function getClubNews(clubId: number, limit?: number): Promise<ClubN
     throw new Error('Failed to fetch club news')
   }
 
-  // Fetch author information for each news item
-  const newsWithAuthors = await Promise.all(
-    (data || []).map(async (item) => {
-      let author_email: string | undefined
-      let author_name: string | undefined
+  const authors = await getAuthorsById(supabase, (data ?? []).map((item) => item.created_by_auth_id))
 
-      if (item.created_by_auth_id) {
-        try {
-          const { data: userData, error: userError } = await supabase.auth.admin.getUserById(item.created_by_auth_id)
-
-          if (!userError && userData.user) {
-            author_email = userData.user.email || undefined
-            // Get nombre and apellido from user_metadata and combine them
-            const nombre = userData.user.user_metadata?.nombre || ''
-            const apellido = userData.user.user_metadata?.apellido || ''
-            author_name = nombre && apellido ? `${nombre} ${apellido}` : (nombre || apellido || undefined)
-          }
-        } catch (error) {
-          console.warn(`Could not fetch author info for news ${item.id}:`, error)
-        }
-      }
-
-      return {
-        ...item,
-        tags: item.tags || [],
-        author_email,
-        author_name
-      }
-    })
-  )
-
-  return newsWithAuthors
+  return (data ?? []).map((item) => {
+    const author = item.created_by_auth_id ? authors.get(item.created_by_auth_id) : undefined
+    return { ...item, tags: item.tags || [], author_email: author?.email, author_name: author?.name }
+  })
 }
 
 /**

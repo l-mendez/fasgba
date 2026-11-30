@@ -98,7 +98,8 @@ const getCachedNews = unstable_cache(
   async (): Promise<NewsItem[]> => {
     const { data } = await getAllNews({
       limit: 20, // Increased limit to ensure we get enough FASGBA news after sorting
-      include: ['club', 'author']
+      include: ['club', 'author'],
+      withText: false,
     })
 
     const mappedNews = data.map(item => ({

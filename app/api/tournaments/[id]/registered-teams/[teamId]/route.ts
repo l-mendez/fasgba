@@ -1,5 +1,6 @@
 import { getAdminClient } from '@/lib/supabase/admin'
 import { NextRequest } from 'next/server'
+import { revalidateClubPages } from '@/lib/cache/clubs'
 import { revalidatePartidasCache } from '@/lib/cache/partidas'
 import { apiSuccess, handleError, notFoundError, validationError } from '@/lib/utils/apiResponse'
 import { ERROR_MESSAGES } from '@/lib/utils/constants'
@@ -121,6 +122,8 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
     }
 
     revalidatePartidasCache(tournamentIdNum, 'none')
+    // /clubes/[id]/equipos lists the tournaments each team played.
+    revalidateClubPages()
     return apiSuccess({
       message: 'Team removed from tournament successfully',
       details: {

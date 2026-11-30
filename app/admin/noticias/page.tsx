@@ -1,8 +1,9 @@
-import { SUPABASE_SECRET_KEY } from '@/lib/supabase/keys'
 import { Suspense } from "react"
 import Link from "next/link"
 import { Plus } from "lucide-react"
 import { createClient } from "@/lib/supabase/server"
+import { getAdminClient } from "@/lib/supabase/admin"
+import { getAuthorsById } from "@/lib/auth/authors"
 
 // Mark this page as dynamic since it requires server-side authentication
 export const dynamic = 'force-dynamic'
@@ -36,17 +37,6 @@ async function fetchNews(): Promise<News[]> {
       throw new Error('No tienes permisos de administrador para ver esta información')
     }
 
-    // Use the service role client to fetch author information
-    const supabaseServiceUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
-    const supabaseServiceKey = SUPABASE_SECRET_KEY
-    
-    if (!supabaseServiceKey) {
-      throw new Error('Falta configurar la clave de servicio del servidor')
-    }
-
-    const { createClient: createServiceClient } = await import('@supabase/supabase-js')
-    const supabaseAdmin = createServiceClient(supabaseServiceUrl, supabaseServiceKey)
-
     // Fetch all news with club information
     const { data: newsData, error: newsError } = await supabase
       .from('news')
@@ -56,7 +46,6 @@ async function fetchNews(): Promise<News[]> {
         date,
         image,
         extract,
-        text,
         tags,
         club_id,
         clubs(id, name),
@@ -75,31 +64,7 @@ async function fetchNews(): Promise<News[]> {
       return []
     }
 
-    // Get unique author IDs to fetch their information
-    const authorIds = [...new Set(newsData
-      .map(news => news.created_by_auth_id)
-      .filter((id): id is string => id !== null)
-    )]
-
-    // Fetch author information from Supabase Auth in parallel (deduped by id)
-    const authorMap = new Map<string, { email: string; name?: string }>()
-
-    await Promise.all(authorIds.map(async (authId) => {
-      try {
-        const { data: userData, error: userError } = await supabaseAdmin.auth.admin.getUserById(authId)
-
-        if (!userError && userData.user) {
-          const nombre = userData.user.user_metadata?.nombre || ''
-          const apellido = userData.user.user_metadata?.apellido || ''
-          authorMap.set(authId, {
-            email: userData.user.email || 'email@no-disponible.com',
-            name: nombre && apellido ? `${nombre} ${apellido}` : (nombre || apellido || undefined),
-          })
-        }
-      } catch (error) {
-        console.warn(`Failed to fetch user data for ${authId}:`, error)
-      }
-    }))
+    const authorMap = await getAuthorsById(getAdminClient(), newsData.map((news) => news.created_by_auth_id))
 
     // Transform the news data to match our News interface
     const transformedNews: News[] = newsData.map((item) => {
@@ -111,7 +76,6 @@ async function fetchNews(): Promise<News[]> {
         date: item.date,
         image: item.image,
         extract: item.extract,
-        text: item.text,
         tags: item.tags || [],
         club_id: item.club_id,
         club: item.clubs ? { id: item.clubs.id, name: item.clubs.name } : null,

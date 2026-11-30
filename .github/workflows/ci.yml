@@ -8,10 +8,22 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+  pull-requests: write
+
 jobs:
   lint-typecheck-build:
+    # One build per push, deployed as the PR preview. Every build prerenders the
+    # public pages against the production database (Supabase egress), so CI must
+    # not build twice: Vercel's own Git builds are limited to production by
+    # ignoreCommand in vercel.json. Job name is the required status check.
     name: Lint, Type Check & Build
     runs-on: ubuntu-latest
+
+    env:
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
 
     steps:
       - uses: actions/checkout@v7
@@ -41,12 +53,68 @@ jobs:
       - name: Type Check
         run: pnpm run type-check
 
+      - name: Pull Vercel environment
+        run: pnpm dlx vercel@latest pull --yes --environment=preview --token="${{ secrets.VERCEL_TOKEN }}"
+
       - name: Build
-        run: pnpm run build
+        run: pnpm dlx vercel@latest build --token="${{ secrets.VERCEL_TOKEN }}"
         env:
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+
+      # A skipped build (e.g. an empty Build Command override) still exits 0 but
+      # emits no functions, which ships an empty deployment that 404s every app
+      # route. Fail loudly instead of deploying nothing.
+      - name: Verify build produced output
+        run: |
+          test -d .vercel/output/functions || {
+            echo "::error::vercel build produced no functions - the build was skipped"
+            exit 1
+          }
+
+      # A Vercel hiccup should not block merging a change that built fine.
+      - name: Deploy preview
+        id: deploy
+        continue-on-error: true
+        run: |
+          DEPLOY_URL=$(pnpm dlx vercel@latest deploy --prebuilt --archive=tgz --token="${{ secrets.VERCEL_TOKEN }}")
+          echo "url=$DEPLOY_URL" >> "$GITHUB_OUTPUT"
+
+      - name: Comment PR with preview URL
+        if: steps.deploy.outputs.url != ''
+        continue-on-error: true
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const url = '${{ steps.deploy.outputs.url }}';
+            const body = `### 🔗 Preview Deployment\n\n${url}\n\n_Deployed from commit ${context.sha.slice(0, 7)}_`;
+
+            // Update the existing bot comment instead of adding one per push.
+            const { data: comments } = await github.rest.issues.listComments({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+            });
+            const existing = comments.find(c =>
+              c.user.type === 'Bot' && c.body.includes('Preview Deployment')
+            );
+
+            if (existing) {
+              await github.rest.issues.updateComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                comment_id: existing.id,
+                body,
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.issue.number,
+                body,
+              });
+            }
 
   audit:
     name: Dependency Audit
