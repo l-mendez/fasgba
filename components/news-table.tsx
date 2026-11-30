@@ -30,7 +30,6 @@ export interface News {
   date: string | null
   image: string | null
   extract: string | null
-  text: string
   tags: string[]
   club_id: number | null
   club: {

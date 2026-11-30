@@ -1,3 +1,4 @@
+import { cache } from "react"
 import Image from "next/image"
 import Link from "next/link"
 import { Metadata } from "next"
@@ -28,11 +29,14 @@ export function generateStaticParams() {
   return []
 }
 
+// One article query per render, shared by generateMetadata and the page.
+const getArticle = cache((id: number) => getNewsById(id, ['club', 'author']))
+
 // Generate metadata for better link previews
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params
   const newsId = Number(id)
-  const newsItem = Number.isInteger(newsId) ? await getNewsById(newsId, ['club', 'author']) : null
+  const newsItem = Number.isInteger(newsId) ? await getArticle(newsId) : null
 
   if (!newsItem) {
     return { title: 'Noticia no encontrada' }
@@ -104,12 +108,12 @@ export default async function NoticiaPage({ params }: { params: Promise<{ id: st
   const newsId = Number(id)
   if (!Number.isInteger(newsId)) notFound()
 
-  const newsItem = await getNewsById(newsId, ['club', 'author'])
+  const newsItem = await getArticle(newsId)
   if (!newsItem) notFound()
 
   // Fetch related news (limit 3 since the util filters out current after limiting)
   const [related, adjacent] = await Promise.all([
-    getRelatedNews(newsItem.id, 3),
+    getRelatedNews(newsItem.id, newsItem.tags, 3),
     getAdjacentNews(newsItem.id, newsItem.date),
   ])
   const relatedNews = related.slice(0, 2)

@@ -2,6 +2,7 @@ import { SUPABASE_PUBLISHABLE_KEY } from '@/lib/supabase/keys'
 import { NextRequest } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { requireAuth } from '@/lib/middleware/auth'
+import { revalidateClubPages } from '@/lib/cache/clubs'
 import { apiSuccess, noContent, handleError, validationError, notFoundError, conflictError } from '@/lib/utils/apiResponse'
 import { ERROR_MESSAGES } from '@/lib/utils/constants'
 
@@ -81,7 +82,9 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     if (followError) {
       throw followError
     }
-    
+
+    // The cached club page shows the follower count.
+    revalidateClubPages(clubId)
     return apiSuccess({ success: true })
   } catch (error) {
     return handleError(error)
@@ -119,7 +122,8 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
     if (error) {
       throw error
     }
-    
+
+    revalidateClubPages(clubId)
     return noContent()
   } catch (error) {
     return handleError(error)

@@ -1,5 +1,6 @@
 import { getAdminClient } from '@/lib/supabase/admin'
 import { NextRequest } from 'next/server'
+import { revalidateClubTeamsCache } from '@/lib/cache/clubs'
 import { apiSuccess, handleError, notFoundError, validationError, unauthorizedError, forbiddenError } from '@/lib/utils/apiResponse'
 import { updateTeamSchema } from '@/lib/schemas/teamSchemas'
 import { isUserClubAdmin } from '@/lib/clubUtils'
@@ -130,6 +131,7 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
       return notFoundError('Team not found')
     }
 
+    revalidateClubTeamsCache(clubIdNum)
     return apiSuccess(team)
   } catch (error) {
     return handleError(error)
@@ -179,6 +181,7 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
       throw new Error('Failed to delete team')
     }
 
+    revalidateClubTeamsCache(clubIdNum)
     return apiSuccess({ message: 'Team deleted successfully' })
   } catch (error) {
     return handleError(error)

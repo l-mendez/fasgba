@@ -1,5 +1,27 @@
 import { revalidatePath, revalidateTag } from 'next/cache'
+import { revalidateAllTorneoPages } from './partidas'
 import { revalidatePartidoPages } from './partidos'
+
+/**
+ * Club detail pages (/clubes/[id] and /clubes/[id]/equipos), cached on first
+ * visit. One club, or every club when a mutation can touch several (club news,
+ * tournament titles, registrations). Purging is cheap: only pages visited
+ * again re-render.
+ */
+export function revalidateClubPages(clubId?: number) {
+  if (clubId === undefined) {
+    revalidatePath('/clubes/[id]', 'layout')
+    return
+  }
+  revalidatePath(`/clubes/${clubId}`)
+  revalidatePath(`/clubes/${clubId}/equipos`)
+}
+
+/** A club's teams changed: its pages, plus torneo pages that show team names. */
+export function revalidateClubTeamsCache(clubId: number) {
+  revalidateClubPages(clubId)
+  revalidateAllTorneoPages()
+}
 
 // Invalidate every cached public page that shows club data after a club
 // mutation (create, edit, delete, settings change, or image upload/removal).
@@ -24,4 +46,5 @@ export function revalidateClubsCache() {
   // Registered teams on cached torneo pages show their club's name.
   revalidatePath('/torneos/[id]', 'page')
   revalidatePartidoPages()
+  revalidateClubPages()
 }

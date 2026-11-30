@@ -61,7 +61,10 @@ pnpm shot <path> [--mobile] [--dark] [--all] [--auth]  # Full-page screenshots â
 - Merges are squash merges. "Automerge" means `gh pr merge --squash --auto`.
   If the user asks for a review before merging, finish it before merging.
 - Vercel deploys from `master`. `vercel.json` pins the build/install commands
-  and overrides the dashboard. For a production 404 (`x-vercel-error:
+  and overrides the dashboard. PR previews are built once, in CI (`ci.yml`
+  deploys its `vercel build` output); `ignoreCommand` skips Vercel's own Git
+  builds outside production. Every build prerenders against the production DB,
+  so don't add another build job. For a production 404 (`x-vercel-error:
   NOT_FOUND`), check the latest deploy's build duration and logs
   (`vercel ls --environment production`, `vercel inspect --logs <url>`) before blaming quotas.
 - Vercel Production and Preview both need every server env var
