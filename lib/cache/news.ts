@@ -9,12 +9,14 @@ import { revalidateClubPages } from './clubs'
 // updateTag only works inside Server Actions (it throws in Route Handlers, where
 // news is created). Every article page is purged, not just the edited one: each
 // links its older/newer neighbour and related news, which a new or deleted
-// article changes.
+// article changes. Route patterns must include the route group
+// ('/(public)/…'): Next tags pages by their file path, so '/noticias/[id]'
+// matches nothing.
 export function revalidateNewsCache() {
   revalidateTag('news', 'max')
   revalidatePath('/')
   revalidatePath('/noticias')
-  revalidatePath('/noticias/[id]', 'page')
+  revalidatePath('/(public)/noticias/[id]', 'page')
   // Club pages list their latest news.
   revalidateClubPages()
 }

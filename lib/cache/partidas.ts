@@ -1,6 +1,6 @@
 import { revalidatePath, revalidateTag } from 'next/cache'
 
-const GAME_PAGES = '/torneos/[id]/partidas/[id-partida]'
+const GAME_PAGES = '/(public)/torneos/[id]/partidas/[id-partida]'
 
 /**
  * Which cached game pages a mutation touched: one game, every game page (a
@@ -25,6 +25,6 @@ export function revalidatePartidasCache(tournamentId: number, games: GamePages) 
 // show on every torneo and game page of that tournament.
 export function revalidateAllTorneoPages() {
   revalidateTag('partidas', 'max')
-  revalidatePath('/torneos/[id]', 'page')
+  revalidatePath('/(public)/torneos/[id]', 'page')
   revalidatePath(GAME_PAGES, 'page')
 }
