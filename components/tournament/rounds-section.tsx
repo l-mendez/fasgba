@@ -191,6 +191,60 @@ function MatchHeader({ match }: { match: MatchGroup }) {
 
 const sortByBoard = (games: GameDisplay[]) => [...games].sort((a, b) => (a.board || 0) - (b.board || 0))
 
+interface TeamRoundProps {
+  round: number
+  games: GameDisplay[]
+  tournamentId: number
+  collapsedMatches: Set<string>
+  onToggleMatch: (matchKey: string) => void
+}
+
+function TeamRound({ round, games, tournamentId, collapsedMatches, onToggleMatch }: TeamRoundProps) {
+  const matches = groupGamesByMatch(games)
+  if (matches.length === 0) {
+    return (
+      <p className="rounded-lg border bg-card p-6 text-center text-sm text-muted-foreground">
+        Ronda sin partidas cargadas.
+      </p>
+    )
+  }
+
+  return (
+    <div className="space-y-3">
+      {matches.map((match) => {
+        const matchKey = `${round}:${match.teamA}-${match.teamB}`
+        const isExpanded = !collapsedMatches.has(matchKey)
+
+        return (
+          <div key={matchKey} className="overflow-hidden rounded-lg border bg-card">
+            <button
+              type="button"
+              onClick={() => onToggleMatch(matchKey)}
+              aria-expanded={isExpanded}
+              className="flex w-full items-center gap-3 px-3 py-3 text-left transition-colors hover:bg-amber/10 sm:px-4"
+            >
+              <MatchHeader match={match} />
+              {isExpanded ? (
+                <ChevronUp className="h-4 w-4 shrink-0 text-muted-foreground" />
+              ) : (
+                <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
+              )}
+            </button>
+
+            {isExpanded && (
+              <ul className="divide-y border-t">
+                {sortByBoard(match.games).map((game) => (
+                  <GameRow key={game.id} game={game} tournamentId={tournamentId} />
+                ))}
+              </ul>
+            )}
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
 export default function RoundsSection({ totalRounds, gamesByRound, tournamentId, tournamentType }: RoundsSectionProps) {
   // Rounds that actually have games; the selector covers every planned round.
   const playedRounds = useMemo(
@@ -203,13 +257,7 @@ export default function RoundsSection({ totalRounds, gamesByRound, tournamentId,
   const [collapsedMatches, setCollapsedMatches] = useState<Set<string>>(new Set())
 
   const roundNumber = parseInt(selectedRound)
-  const roundGames = useMemo(() => gamesByRound[roundNumber] || [], [gamesByRound, roundNumber])
   const isTeamTournament = tournamentType === 'team'
-
-  const matches = useMemo(
-    () => (isTeamTournament ? groupGamesByMatch(roundGames) : []),
-    [roundGames, isTeamTournament]
-  )
 
   if (playedRounds.length === 0) return null
 
@@ -221,7 +269,6 @@ export default function RoundsSection({ totalRounds, gamesByRound, tournamentId,
   }
 
   const goToRound = (round: number) => setSelectedRound(String(round))
-  const isEmpty = isTeamTournament ? matches.length === 0 : roundGames.length === 0
 
   return (
     <div>
@@ -269,50 +316,32 @@ export default function RoundsSection({ totalRounds, gamesByRound, tournamentId,
         )}
       </div>
 
-      {isEmpty ? (
+      {!playedRounds.includes(roundNumber) && (
         <p className="rounded-lg border bg-card p-6 text-center text-sm text-muted-foreground">
           Ronda sin partidas cargadas.
         </p>
-      ) : isTeamTournament ? (
-        <div className="space-y-3">
-          {matches.map((match) => {
-            const matchKey = `${match.teamA}-${match.teamB}`
-            const isExpanded = !collapsedMatches.has(matchKey)
-
-            return (
-              <div key={matchKey} className="overflow-hidden rounded-lg border bg-card">
-                <button
-                  type="button"
-                  onClick={() => toggleMatch(matchKey)}
-                  aria-expanded={isExpanded}
-                  className="flex w-full items-center gap-3 px-3 py-3 text-left transition-colors hover:bg-amber/10 sm:px-4"
-                >
-                  <MatchHeader match={match} />
-                  {isExpanded ? (
-                    <ChevronUp className="h-4 w-4 shrink-0 text-muted-foreground" />
-                  ) : (
-                    <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
-                  )}
-                </button>
-
-                {isExpanded && (
-                  <ul className="divide-y border-t">
-                    {sortByBoard(match.games).map((game) => (
-                      <GameRow key={game.id} game={game} tournamentId={tournamentId} />
-                    ))}
-                  </ul>
-                )}
-              </div>
-            )
-          })}
-        </div>
-      ) : (
-        <ul className="divide-y rounded-lg border bg-card">
-          {sortByBoard(roundGames).map((game) => (
-            <GameRow key={game.id} game={game} tournamentId={tournamentId} />
-          ))}
-        </ul>
       )}
+      {/* Every round is in the HTML (only the selected one visible) so crawlers
+          reach each game page from its tournament. */}
+      {playedRounds.map((round) => (
+        <div key={round} hidden={round !== roundNumber}>
+          {isTeamTournament ? (
+            <TeamRound
+              round={round}
+              games={gamesByRound[round]}
+              tournamentId={tournamentId}
+              collapsedMatches={collapsedMatches}
+              onToggleMatch={toggleMatch}
+            />
+          ) : (
+            <ul className="divide-y rounded-lg border bg-card">
+              {sortByBoard(gamesByRound[round]).map((game) => (
+                <GameRow key={game.id} game={game} tournamentId={tournamentId} />
+              ))}
+            </ul>
+          )}
+        </div>
+      ))}
     </div>
   )
 }

@@ -5,7 +5,7 @@ import {
   getTournamentWithDatesById,
   transformTournamentToDisplay,
 } from "@/lib/tournamentUtils"
-import { getTournamentGames, getTournamentRounds } from "@/lib/gameUtils"
+import { getTournamentGames, getTournamentRounds, type GameDisplay } from "@/lib/gameUtils"
 import { LoadingSpinner } from "@/components/ui/loading-spinner"
 import TournamentClient from "@/components/tournament/tournament-client"
 import { Metadata } from "next"
@@ -207,5 +207,16 @@ async function loadTournament(tournamentId: number) {
     players: playersByTeam[t.team_id] || [],
   }))
 
-  return { tournament, gamesByRound, totalRounds, registeredTeams }
+  return { tournament, gamesByRound: withoutMoves(gamesByRound), totalRounds, registeredTeams }
+}
+
+// The round list never shows moves; each game page loads its own PGN. Sending
+// every game's PGN and FEN to the client tripled the size of large tournaments.
+function withoutMoves(gamesByRound: Record<number, GameDisplay[]>): Record<number, GameDisplay[]> {
+  return Object.fromEntries(
+    Object.entries(gamesByRound).map(([round, games]) => [
+      round,
+      games.map((game) => ({ ...game, pgn: undefined, fen: undefined })),
+    ])
+  )
 }
