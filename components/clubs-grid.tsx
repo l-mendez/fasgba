@@ -150,7 +150,6 @@ function ClubCard({
             width={80}
             height={80}
             unoptimized
-            loading="eager"
             className="h-full w-full object-contain p-1"
           />
         ) : (

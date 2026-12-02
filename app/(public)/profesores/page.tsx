@@ -26,8 +26,9 @@ function ProfesoresList({ profesores }: { profesores: ProfesorWithClub[] }) {
 
   return (
     <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-      {profesores.map((profesor) => (
-        <ProfesorCard key={profesor.id} profesor={profesor} />
+      {/* Only the first row (4 cards on xl) is above the fold. */}
+      {profesores.map((profesor, index) => (
+        <ProfesorCard key={profesor.id} profesor={profesor} eager={index < 4} />
       ))}
     </div>
   )
