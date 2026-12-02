@@ -8,8 +8,9 @@ import { getImageUrlNullable } from "@/lib/imageUtils"
 import type { ProfesorWithClub } from "@/lib/profesorUtils"
 
 // Directory card; the title link stretches over the whole card and the contact
-// links sit above it.
-export function ProfesorCard({ profesor }: { profesor: ProfesorWithClub }) {
+// links sit above it. Photos load lazily (they are unoptimized originals);
+// pass `eager` only for cards in the first viewport.
+export function ProfesorCard({ profesor, eager = false }: { profesor: ProfesorWithClub; eager?: boolean }) {
   const imageUrl = getImageUrlNullable(profesor.foto)
 
   return (
@@ -23,7 +24,7 @@ export function ProfesorCard({ profesor }: { profesor: ProfesorWithClub }) {
           width={400}
           height={300}
           unoptimized
-          loading="eager"
+          loading={eager ? "eager" : "lazy"}
           className="aspect-[4/3] w-full object-cover object-top"
         />
       ) : (
