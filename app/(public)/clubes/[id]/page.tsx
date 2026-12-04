@@ -1,10 +1,11 @@
 import Link from "next/link"
 import Image from "next/image"
 import { notFound } from "next/navigation"
-import { ChevronLeft, ChevronRight, Mail, MapPin, Phone, Clock, Calendar, User, Heart, ImageIcon, Tag, Users } from "lucide-react"
+import { ChevronLeft, ChevronRight, Mail, MapPin, Phone, Clock, Calendar, User, Heart, ImageIcon, MapIcon, Tag, Users } from "lucide-react"
 import { Metadata } from "next"
 
 import { InfoPill } from "@/components/info-pill"
+import { ProfesorCard } from "@/components/profesor-card"
 import { formatArgentinaDateOnly } from "@/lib/dateUtils"
 import { getClubNews } from "@/lib/clubUtils"
 import { getAdminClient } from "@/lib/supabase/admin"
@@ -14,13 +15,15 @@ import { getClubCached, parseClubId } from "./club-data"
 import { JsonLd } from "@/components/json-ld"
 import type { Club } from "@/lib/clubUtils"
 import { clubLocality } from "@/lib/clubLocality"
+import { findLocality } from "@/lib/partidos"
+import { getAllProfesores } from "@/lib/profesorUtils"
 import { getImageUrlNullable } from "@/lib/imageUtils"
 import { absoluteUrl, breadcrumbJsonLd, organizationRef, pageMetadata, type JsonLdObject } from "@/lib/seo"
 
 // Rendered on the first visit, then cached indefinitely: the empty
 // generateStaticParams opts the route into on-demand ISR. Never time-based.
 // revalidateClubPages (lib/cache/clubs) purges it on club, news, team,
-// tournament and follow changes. Per-viewer follow state loads client-side.
+// tournament, profesor and follow changes. Per-viewer follow state loads client-side.
 export const revalidate = false
 
 export function generateStaticParams() {
@@ -84,15 +87,16 @@ async function loadClubData(clubId: number) {
   if (!club) return null
 
   const supabase = getAdminClient()
-  const [news, followersResult, teamsResult] = await Promise.all([
+  const [news, profesores, followersResult, teamsResult] = await Promise.all([
     getClubNews(clubId, 5),
+    getAllProfesores({ clubId }),
     supabase.from('user_follows_club').select('auth_id', { count: 'exact', head: true }).eq('club_id', clubId),
     supabase.from('teams').select('id', { count: 'exact', head: true }).eq('club_id', clubId),
   ])
   const countError = followersResult.error ?? teamsResult.error
   if (countError) throw new Error(`Database error: ${countError.message}`)
 
-  return { club, news, followersCount: followersResult.count ?? 0, teamsCount: teamsResult.count ?? 0 }
+  return { club, news, profesores, followersCount: followersResult.count ?? 0, teamsCount: teamsResult.count ?? 0 }
 }
 
 const linkClass = "hover:text-foreground hover:underline"
@@ -101,8 +105,9 @@ export default async function ClubDetailPage({ params }: ClubDetailPageProps) {
   const clubId = parseClubId((await params).id)
   const data = clubId ? await loadClubData(clubId) : null
   if (!data) notFound()
-  const { club, news, followersCount, teamsCount } = data
+  const { club, news, profesores, followersCount, teamsCount } = data
   const imageUrl = getImageUrlNullable(club.image)
+  const partido = findLocality(club.address)?.partido
 
   return (
     <>
@@ -156,6 +161,14 @@ export default async function ClubDetailPage({ params }: ClubDetailPageProps) {
                     <span className="break-words">{club.address}</span>
                   </li>
                 )}
+                {partido && (
+                  <li className="flex items-center gap-2">
+                    <MapIcon className="h-4 w-4 shrink-0 text-amber" />
+                    <Link href={`/ajedrez/${partido.slug}`} className={linkClass}>
+                      Más ajedrez en {partido.name}: clubes, clases y torneos
+                    </Link>
+                  </li>
+                )}
                 {club.schedule && (
                   <li className="flex items-start gap-2">
                     <Clock className="mt-0.5 h-4 w-4 shrink-0 text-amber" />
@@ -196,9 +209,20 @@ export default async function ClubDetailPage({ params }: ClubDetailPageProps) {
         </div>
       </section>
 
-      {news.length > 0 && (
-        <section className="w-full pt-6 pb-12 md:pt-8 md:pb-16">
-          <div className="container px-4 md:px-6">
+      <div className="container space-y-10 px-4 pt-6 pb-12 md:px-6 md:pt-8 md:pb-16">
+        {profesores.length > 0 && (
+          <section className="space-y-4">
+            <h2 className="text-2xl font-bold tracking-tight text-terracotta">Clases de ajedrez en {club.name}</h2>
+            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              {profesores.map((profesor) => (
+                <ProfesorCard key={profesor.id} profesor={profesor} />
+              ))}
+            </div>
+          </section>
+        )}
+
+        {news.length > 0 && (
+          <section>
             <div className="max-w-4xl">
               <div className="mb-4 flex items-end justify-between gap-4">
                 <h2 className="text-2xl font-bold tracking-tight text-terracotta">Noticias</h2>
@@ -250,9 +274,9 @@ export default async function ClubDetailPage({ params }: ClubDetailPageProps) {
                 ))}
               </ul>
             </div>
-          </div>
-        </section>
-      )}
+          </section>
+        )}
+      </div>
     </>
   )
 }
