@@ -33,6 +33,7 @@ export interface ProfesorWithClub extends Profesor {
 export async function getAllProfesores(options: {
   search?: string
   modalidad?: string
+  clubId?: number
 } = {}): Promise<ProfesorWithClub[]> {
   const supabase = getAdminClient()
   try {
@@ -47,6 +48,10 @@ export async function getAllProfesores(options: {
 
     if (options.modalidad && ['presencial', 'virtual', 'ambos'].includes(options.modalidad)) {
       query = query.eq('modalidad', options.modalidad)
+    }
+
+    if (options.clubId !== undefined) {
+      query = query.eq('club_id', options.clubId)
     }
 
     const { data, error } = await query
