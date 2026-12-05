@@ -46,7 +46,7 @@ export default async function ProfesoresPage() {
           items: profesores.map((profesor) => ({ name: profesor.titulo, path: `/profesores/${profesor.id}` })),
         })}
       />
-      <PageHero title="Profesores" />
+      <PageHero title="Profesores y clases de ajedrez" />
       <section className="w-full pt-6 pb-12 md:pt-8 md:pb-16">
         <div className="container px-4 md:px-6">
           <ProfesoresList profesores={profesores} />

@@ -26,7 +26,7 @@ const JSON_LD_NEWS = 30
 
 // Generate metadata for better link previews
 export const metadata: Metadata = pageMetadata({
-  title: 'Noticias',
+  title: 'Noticias de ajedrez en zona sur',
   description:
     'Noticias del ajedrez en la zona sur del Gran Buenos Aires: torneos, resultados y novedades de FASGBA y sus clubes afiliados.',
   path: '/noticias',
@@ -71,7 +71,7 @@ export default async function NoticiasPage() {
           items: allNews.slice(0, JSON_LD_NEWS).map((news) => ({ name: news.title, path: `/noticias/${news.id}` })),
         })}
       />
-      <PageHero title="Noticias" />
+      <PageHero title="Noticias de ajedrez en zona sur" />
 
       <section className="w-full pt-6 pb-12 md:pt-8 md:pb-16">
         <div className="container px-4 md:px-6">
