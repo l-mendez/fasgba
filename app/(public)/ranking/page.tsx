@@ -58,7 +58,7 @@ export default async function RankingPage() {
           { name: "Ranking", path: "/ranking" },
         ])}
       />
-      <PageHero title="Ranking" />
+      <PageHero title="Ranking de ajedrez de zona sur" />
       <section className="w-full pt-6 pb-12 md:pt-8 md:pb-16">
         {/* PlayerList reads search params, so it renders on the client only; the
             fallback puts its default first page in the HTML for crawlers that

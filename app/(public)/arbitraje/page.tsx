@@ -73,7 +73,7 @@ export default async function ArbitrajePage() {
           { name: "Arbitraje", path: "/arbitraje" },
         ])}
       />
-      <PageHero title="Arbitraje" />
+      <PageHero title="Árbitros de ajedrez" />
       <section className="w-full pt-6 pb-12 md:pt-8 md:pb-16">
         <div className="container px-4 md:px-6">
           {arbitros.length === 0 ? (

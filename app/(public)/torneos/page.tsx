@@ -58,7 +58,7 @@ export default async function TorneosPage() {
   return (
     <>
       <JsonLd data={collectionPageJsonLd({ name: "Torneos de ajedrez en zona sur", path: "/torneos", items })} />
-      <PageHero title="Torneos" />
+      <PageHero title="Torneos de ajedrez en zona sur" />
 
         <section className="w-full pt-6 pb-12 md:pt-8 md:pb-16">
           <div className="container px-4 md:px-6">

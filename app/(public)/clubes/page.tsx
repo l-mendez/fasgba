@@ -41,7 +41,7 @@ export default async function ClubesPage() {
           items: clubs.map((club) => ({ name: club.name, path: `/clubes/${club.id}` })),
         })}
       />
-      <PageHero title="Clubes" />
+      <PageHero title="Clubes de ajedrez en zona sur" />
       <section className="w-full pt-6 pb-12 md:pt-8 md:pb-16">
         <div className="container px-4 md:px-6">
           <div className="mb-8">
