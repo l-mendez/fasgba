@@ -61,7 +61,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     if (tournament) {
       return pageMetadata({
         title: tournament.title,
-        description: withContext(tournament.description, `Torneo de ajedrez ${tournament.title}: fechas, inscripción, rondas y resultados.`),
+        description: tournamentDescription(tournament),
         path: `/torneos/${tournament.id}`,
         image: getImageUrlNullable(tournament.image),
       })
@@ -113,6 +113,11 @@ export default async function TournamentPage({ params }: PageProps) {
   )
 }
 
+// Shared by the meta description and the SportsEvent JSON-LD, so events
+// without an organizer-written description still carry one.
+const tournamentDescription = ({ title, description }: { title: string; description: string | null }) =>
+  withContext(description, `Torneo de ajedrez ${title}: fechas, inscripción, rondas y resultados.`)
+
 // Tournament dates are local calendar days; emit them as plain YYYY-MM-DD.
 const isoDay = (date: Date) =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
@@ -137,7 +142,7 @@ function tournamentJsonLd(tournament: TournamentDisplay): JsonLdObject {
     '@context': 'https://schema.org',
     '@type': 'SportsEvent',
     name: tournament.title,
-    description: tournament.description || undefined,
+    description: tournamentDescription(tournament),
     sport: 'Ajedrez',
     url: absoluteUrl(`/torneos/${tournament.id}`),
     startDate: isoDay(tournament.start_date),
