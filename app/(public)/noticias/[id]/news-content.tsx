@@ -20,7 +20,7 @@ type BlockFields = ChessFields & { url?: string; src?: string; caption?: string 
 // Stored blocks: `content` is HTML for text blocks, an object for the rest
 // (older blocks keep their fields at the top level).
 type ContentBlock = BlockFields & { type?: string; content?: string | BlockFields }
-type ImageItem = { src: string; caption: string }
+type ImageItem = { src: string; caption: string; alt: string }
 
 // Storage paths resolve through the shared browser client (one GoTrueClient per page).
 function resolveImageUrl(path: string): string {
@@ -60,7 +60,7 @@ function fieldsOf(block: ContentBlock): BlockFields {
   return block.content && typeof block.content === "object" ? block.content : {}
 }
 
-function toImage(block: ContentBlock): ImageItem | null {
+function toImage(block: ContentBlock): Omit<ImageItem, "alt"> | null {
   const fields = fieldsOf(block)
   const url = fields.url || fields.src || block.url
   return url ? { src: resolveImageUrl(url), caption: fields.caption || block.caption || "" } : null
@@ -69,7 +69,7 @@ function toImage(block: ContentBlock): ImageItem | null {
 function ImageFigure({ image }: { image: ImageItem }) {
   return (
     <figure>
-      <ContentImage src={image.src} alt={image.caption || "Imagen"} className="mx-auto h-auto w-full rounded-lg" />
+      <ContentImage src={image.src} alt={image.alt} className="mx-auto h-auto w-full rounded-lg" />
       {image.caption && <figcaption className="mt-2 text-center text-sm text-muted-foreground">{image.caption}</figcaption>}
     </figure>
   )
@@ -84,7 +84,7 @@ function ImageGrid({ images }: { images: ImageItem[] }) {
           <a href={image.src} target="_blank" rel="noopener noreferrer">
             <ContentImage
               src={image.src}
-              alt={image.caption || "Imagen"}
+              alt={image.alt}
               className="aspect-[4/3] w-full rounded-lg border object-cover hover:border-amber"
             />
           </a>
@@ -100,15 +100,19 @@ function ImageGrid({ images }: { images: ImageItem[] }) {
 type Item = { kind: "block"; block: ContentBlock } | { kind: "images"; images: ImageItem[] }
 
 // Groups consecutive image blocks and drops an image that repeats the cover.
-function toItems(blocks: ContentBlock[], coverUrl: string | null): Item[] {
+// Uncaptioned photos get "<title> - foto N" as alt text instead of a generic one.
+function toItems(blocks: ContentBlock[], coverUrl: string | null, title: string): Item[] {
   const items: Item[] = []
+  let photoCount = 0
   for (const block of blocks) {
     if (block.type !== "image") {
       items.push({ kind: "block", block })
       continue
     }
-    const image = toImage(block)
-    if (!image || image.src === coverUrl) continue
+    const found = toImage(block)
+    if (!found || found.src === coverUrl) continue
+    photoCount += 1
+    const image = { ...found, alt: found.caption || `${title} - foto ${photoCount}` }
     const last = items[items.length - 1]
     if (last?.kind === "images") last.images.push(image)
     else items.push({ kind: "images", images: [image] })
@@ -116,8 +120,8 @@ function toItems(blocks: ContentBlock[], coverUrl: string | null): Item[] {
   return items
 }
 
-export function NewsContent({ text, coverUrl = null }: { text: string; coverUrl?: string | null }) {
-  const items = toItems(parseBlocks(text), coverUrl)
+export function NewsContent({ text, title, coverUrl = null }: { text: string; title: string; coverUrl?: string | null }) {
+  const items = toItems(parseBlocks(text), coverUrl, title)
 
   return (
     <div className="space-y-6">
