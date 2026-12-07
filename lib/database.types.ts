@@ -18,6 +18,7 @@ export type Database = {
         Row: {
           auth_id: string
         }
+        ComputedFields: never
         Insert: {
           auth_id: string
         }
@@ -31,6 +32,7 @@ export type Database = {
           auth_id: string
           created_at: string
         }
+        ComputedFields: never
         Insert: {
           auth_id: string
           created_at?: string
@@ -55,6 +57,7 @@ export type Database = {
           title: string
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           bio?: string | null
           birth_year?: number | null
@@ -108,6 +111,7 @@ export type Database = {
           tournament_id: number | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           discovered_at?: string
           end_date?: string | null
@@ -162,6 +166,7 @@ export type Database = {
           auth_id: string
           club_id: number
         }
+        ComputedFields: never
         Insert: {
           auth_id: string
           club_id: number
@@ -191,6 +196,7 @@ export type Database = {
           schedule: string | null
           telephone: string | null
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           affiliated?: boolean
@@ -220,6 +226,7 @@ export type Database = {
           updated_at: string
           updated_by_email: string | null
         }
+        ComputedFields: never
         Insert: {
           country_code: string
           enabled?: boolean
@@ -242,6 +249,7 @@ export type Database = {
           created_at: string
           id: number
         }
+        ComputedFields: never
         Insert: {
           action: string
           changed_by_email?: string | null
@@ -265,6 +273,7 @@ export type Database = {
           country_code: string
           day: string
         }
+        ComputedFields: never
         Insert: {
           allowed_count?: number
           blocked_count?: number
@@ -284,6 +293,7 @@ export type Database = {
           course_id: number
           user_id: number
         }
+        ComputedFields: never
         Insert: {
           course_id: number
           user_id: number
@@ -323,6 +333,7 @@ export type Database = {
           themes: string[] | null
           title: string
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           category?: string | null
@@ -379,6 +390,7 @@ export type Database = {
           updated_at: string | null
           uploaded_by_auth_id: string | null
         }
+        ComputedFields: never
         Insert: {
           category: string
           created_at?: string | null
@@ -414,6 +426,7 @@ export type Database = {
           id: number
           recorded_at: string | null
         }
+        ComputedFields: never
         Insert: {
           auth_id?: string | null
           elo: number
@@ -441,6 +454,7 @@ export type Database = {
           round_id: number | null
           white_player_id: number | null
         }
+        ComputedFields: never
         Insert: {
           black_player_id?: number | null
           board_number?: number | null
@@ -502,6 +516,7 @@ export type Database = {
           result: string | null
           white_player_id: number | null
         }
+        ComputedFields: never
         Insert: {
           black_player_id?: number | null
           board_number: number
@@ -557,6 +572,7 @@ export type Database = {
           team_a_id: number | null
           team_b_id: number | null
         }
+        ComputedFields: never
         Insert: {
           id?: number
           round_id?: number | null
@@ -607,6 +623,7 @@ export type Database = {
           title: string
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           club_id?: number | null
           created_at?: string | null
@@ -654,6 +671,7 @@ export type Database = {
           target_id: string | null
           type: string
         }
+        ComputedFields: never
         Insert: {
           club_id?: number | null
           created_at?: string
@@ -692,6 +710,7 @@ export type Database = {
           id: number
           rating: number | null
         }
+        ComputedFields: never
         Insert: {
           club_id?: number | null
           fide_id?: string | null
@@ -732,6 +751,7 @@ export type Database = {
           updated_at: string | null
           zona: string | null
         }
+        ComputedFields: never
         Insert: {
           anio_nacimiento?: number | null
           biografia?: string | null
@@ -779,6 +799,7 @@ export type Database = {
           pdf_file: string
           title: string
         }
+        ComputedFields: never
         Insert: {
           download_link?: string | null
           id?: number
@@ -799,6 +820,7 @@ export type Database = {
           round_number: number
           tournament_id: number | null
         }
+        ComputedFields: never
         Insert: {
           id?: number
           round_number: number
@@ -826,6 +848,7 @@ export type Database = {
           id: number
           name: string
         }
+        ComputedFields: never
         Insert: {
           club_id: number
           created_at?: string | null
@@ -855,6 +878,7 @@ export type Database = {
           registration_date: string | null
           tournament_id: number | null
         }
+        ComputedFields: never
         Insert: {
           id?: number
           player_id?: number | null
@@ -890,6 +914,7 @@ export type Database = {
           team_id: number | null
           tournament_id: number
         }
+        ComputedFields: never
         Insert: {
           player_id: number
           team_id?: number | null
@@ -929,6 +954,7 @@ export type Database = {
           team_id: number
           tournament_id: number
         }
+        ComputedFields: never
         Insert: {
           team_id: number
           tournament_id: number
@@ -960,6 +986,7 @@ export type Database = {
           id: number
           tournament_id: number | null
         }
+        ComputedFields: never
         Insert: {
           event_date: string
           id?: number
@@ -1004,6 +1031,7 @@ export type Database = {
           title: string
           tournament_type: string | null
         }
+        ComputedFields: never
         Insert: {
           chess_results_synced_at?: string | null
           chess_results_tnr?: number | null
@@ -1065,6 +1093,7 @@ export type Database = {
           auth_id: string
           club_id: number
         }
+        ComputedFields: never
         Insert: {
           auth_id: string
           club_id: number
