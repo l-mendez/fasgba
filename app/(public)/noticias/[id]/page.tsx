@@ -190,7 +190,7 @@ export default async function NoticiaPage({ params }: { params: Promise<{ id: st
         )}
 
         <div className="mt-6">
-          <NewsContent text={newsItem.text} coverUrl={imageUrl} />
+          <NewsContent text={newsItem.text} title={newsItem.title} coverUrl={imageUrl} />
         </div>
 
         <NewsPager older={adjacent.older} newer={adjacent.newer} />
