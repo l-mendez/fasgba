@@ -16,6 +16,7 @@ import { JsonLd } from "@/components/json-ld"
 import type { Club } from "@/lib/clubUtils"
 import { clubLocality } from "@/lib/clubLocality"
 import { findLocality } from "@/lib/partidos"
+import { firstPhone } from "@/lib/phone"
 import { getAllProfesores } from "@/lib/profesorUtils"
 import { getImageUrlNullable } from "@/lib/imageUtils"
 import { absoluteUrl, breadcrumbJsonLd, organizationRef, pageMetadata, type JsonLdObject } from "@/lib/seo"
@@ -59,6 +60,7 @@ export async function generateMetadata({ params }: ClubDetailPageProps): Promise
 
 function clubJsonLd(club: Club, imageUrl: string | null): JsonLdObject {
   const street = club.address?.split('\n')[0].trim()
+  const partido = findLocality(club.address)?.partido
   return {
     '@context': 'https://schema.org',
     '@type': 'SportsClub',
@@ -66,7 +68,8 @@ function clubJsonLd(club: Club, imageUrl: string | null): JsonLdObject {
     sport: 'Ajedrez',
     url: absoluteUrl(`/clubes/${club.id}`),
     image: imageUrl ?? undefined,
-    telephone: club.telephone ?? undefined,
+    // Free-text field ("WhatsApp 1165727181"): structured data gets the number only.
+    telephone: firstPhone(club.telephone) ?? undefined,
     email: club.mail ?? undefined,
     address: street
       ? {
@@ -77,6 +80,8 @@ function clubJsonLd(club: Club, imageUrl: string | null): JsonLdObject {
           addressCountry: 'AR',
         }
       : undefined,
+    // Same City entities as the organization's areaServed and the /ajedrez/<partido> pages.
+    containedInPlace: partido ? { '@type': 'City', name: `${partido.name}, Buenos Aires, Argentina` } : undefined,
     memberOf: club.affiliated ? organizationRef : undefined,
   }
 }
