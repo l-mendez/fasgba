@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button"
 import { ClubFollowButton } from "@/components/club-follow-button"
 import { useAuth } from "@/hooks/useAuth"
 import { createClient } from "@/lib/supabase/client"
+import { firstPhone } from "@/lib/phone"
 import { getImageUrlNullable } from "@/lib/imageUtils"
 import { normalizeForSearch } from "@/lib/countries"
 import type { Club } from "@/lib/clubUtils"
@@ -173,7 +174,7 @@ function ClubCard({
         )}
         {club.telephone && (
           <a
-            href={`tel:${club.telephone}`}
+            href={`tel:${firstPhone(club.telephone) ?? club.telephone}`}
             className="relative z-10 flex w-fit max-w-full items-center gap-1.5 text-muted-foreground hover:underline"
           >
             <Phone className="h-4 w-4 shrink-0" />
