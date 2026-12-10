@@ -3,13 +3,16 @@ interface RichTextDisplayProps {
   className?: string
 }
 
+// The page title is the page's only <h1>; editor H1s inside the body would add
+// a second one, so they render one level down.
+const demoteH1 = (html: string) => html.replace(/<(\/?)h1(?=[\s>])/gi, "<$1h2")
+
 export function RichTextDisplay({ content, className = "" }: RichTextDisplayProps) {
   return (
     <div 
       className={`prose prose-sm sm:prose lg:prose-lg xl:prose-xl max-w-none 
                   prose-gray dark:prose-invert
                   prose-headings:text-terracotta dark:prose-headings:text-terracotta
-                  prose-h1:text-xl prose-h1:sm:text-2xl prose-h1:md:text-3xl
                   prose-h2:text-lg prose-h2:sm:text-xl prose-h2:md:text-2xl
                   prose-h3:text-base prose-h3:sm:text-lg prose-h3:md:text-xl
                   prose-p:text-sm prose-p:sm:text-base prose-p:leading-relaxed prose-p:text-foreground
@@ -25,7 +28,7 @@ export function RichTextDisplay({ content, className = "" }: RichTextDisplayProp
                   prose-th:text-foreground
                   prose-td:text-foreground
                   ${className}`}
-      dangerouslySetInnerHTML={{ __html: content }}
+      dangerouslySetInnerHTML={{ __html: demoteH1(content) }}
     />
   )
 }
