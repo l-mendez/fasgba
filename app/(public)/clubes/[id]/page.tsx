@@ -15,6 +15,7 @@ import { getClubCached, parseClubId } from "./club-data"
 import { JsonLd } from "@/components/json-ld"
 import type { Club } from "@/lib/clubUtils"
 import { clubLocality } from "@/lib/clubLocality"
+import { normalizeForSearch } from "@/lib/countries"
 import { findLocality } from "@/lib/partidos"
 import { firstPhone } from "@/lib/phone"
 import { getAllProfesores } from "@/lib/profesorUtils"
@@ -37,6 +38,15 @@ interface ClubDetailPageProps {
   }>
 }
 
+// Every title names the sport: "Racing Club" alone doesn't match searches like
+// "ajedrez en Avellaneda" or "ajedrez Racing".
+function clubTitle(name: string, locality: string | null): string {
+  if (normalizeForSearch(name).includes('ajedrez')) {
+    return locality && !name.includes(locality) ? `${name} (${locality})` : name
+  }
+  return locality ? `${name} · Ajedrez en ${locality}` : `${name} · Club de ajedrez`
+}
+
 // Generate metadata for better link previews
 export async function generateMetadata({ params }: ClubDetailPageProps): Promise<Metadata> {
   const clubId = parseClubId((await params).id)
@@ -46,7 +56,7 @@ export async function generateMetadata({ params }: ClubDetailPageProps): Promise
   const locality = clubLocality(clubData.address)
   const where = locality ? ` en ${locality}` : ''
   const metadata = pageMetadata({
-    title: locality && !clubData.name.includes(locality) ? `${clubData.name} (${locality})` : clubData.name,
+    title: clubTitle(clubData.name, locality),
     description: clubData.affiliated
       ? `${clubData.name}, club de ajedrez afiliado a FASGBA${where}. Dirección, horarios, contacto, equipos y noticias del club.`
       : `${clubData.name}, club de ajedrez${where} que participa en torneos de FASGBA. Equipos y noticias del club.`,
