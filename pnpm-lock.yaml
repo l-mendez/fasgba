@@ -18,11 +18,11 @@ importers:
   .:
     dependencies:
       '@hookform/resolvers':
-        specifier: ^7.0.26
-        version: 7.0.26(@standard-schema/spec@1.1.0)(react-hook-form@7.94.0(@types/react@19.3.4)(react@19.3.1))(zod@4.6.7)
+        specifier: ^7.0.27
+        version: 7.0.27(@standard-schema/spec@1.1.0)(react-hook-form@7.94.0(@types/react@19.3.4)(react@19.3.1))(zod@4.6.7)
       '@mliebelt/pgn-parser':
-        specifier: ^1.5.0
-        version: 1.5.0
+        specifier: ^1.6.0
+        version: 1.6.0
       '@radix-ui/react-accordion':
         specifier: ^1.3.6
         version: 1.3.6(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -534,8 +534,8 @@ packages:
   '@floating-ui/utils@0.2.13':
     resolution: {integrity: sha512-5dSoJ3TQsGLtUbvINWs/cpQv8VIzMF7s3axJYsYdhE7D8CFVwT60c3RTEuXZVCmwlIp36dqaeBQ5mvy4c0A2jg==}
 
-  '@hookform/resolvers@7.0.26':
-    resolution: {integrity: sha512-vPU1hFNXVy3/5BVYpfSy2qyk0bbH+riBT5aDUcFBkaHpvcwjoLYkX+CGBgPEni4v1j1ARVBvquXRxHZd1twlFw==}
+  '@hookform/resolvers@7.0.27':
+    resolution: {integrity: sha512-fV2NXz0RsNiW+VaIXvG+TKW5aK9WQeWu4m8OIlmJU/H4DVEm9cIrVYWf7wuw116LmL28IAvjbL2q9WkNbNH0xw==}
     peerDependencies:
       '@standard-schema/spec': ^1.0.0
       '@vinejs/vine': ^2.0.0 || ^3.0.0 || ^4.0.0
@@ -803,8 +803,8 @@ packages:
   '@keyv/serialize@1.1.1':
     resolution: {integrity: sha512-dXn3FZhPv0US+7dtJsIi2R+c7qWYiReoEh5zUntWCf4oSpMNib8FDhSoed6m3QyZdx5hK7iLFkYk3rNxwt8vTA==}
 
-  '@mliebelt/pgn-parser@1.5.0':
-    resolution: {integrity: sha512-/8/SdM1VL8Or8UEQJR9fP3odB2QACw9hYzMx73xEuzQvjxiCL5WBm+H1no5iEb08BkYhM624ZVqxpigiU7elWQ==}
+  '@mliebelt/pgn-parser@1.6.0':
+    resolution: {integrity: sha512-ccylNSaeqYoSUyBbrJvmJxJXcJ5M9xODdaYCzUQFmCD02FiEPsAMqrIngWYuR90aOeCZRbYl72nxJk/saWUHJw==}
     hasBin: true
 
   '@mliebelt/pgn-types@1.0.4':
@@ -4100,7 +4100,7 @@ snapshots:
 
   '@floating-ui/utils@0.2.13': {}
 
-  '@hookform/resolvers@7.0.26(@standard-schema/spec@1.1.0)(react-hook-form@7.94.0(@types/react@19.3.4)(react@19.3.1))(zod@4.6.7)':
+  '@hookform/resolvers@7.0.27(@standard-schema/spec@1.1.0)(react-hook-form@7.94.0(@types/react@19.3.4)(react@19.3.1))(zod@4.6.7)':
     dependencies:
       '@standard-schema/utils': 0.3.0
       react-hook-form: 7.94.0(@types/react@19.3.4)(react@19.3.1)
@@ -4259,7 +4259,7 @@ snapshots:
 
   '@keyv/serialize@1.1.1': {}
 
-  '@mliebelt/pgn-parser@1.5.0':
+  '@mliebelt/pgn-parser@1.6.0':
     dependencies:
       '@mliebelt/pgn-types': 1.0.4
 
