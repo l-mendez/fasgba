@@ -1,8 +1,9 @@
 import { notFound } from "next/navigation"
 import { getClubCached, parseClubId } from "./club-data"
 
-// Existence check lives here, above loading.tsx's Suspense boundary, so missing
-// or invalid clubs get a real HTTP 404 instead of a streamed soft 404.
+// Missing or invalid clubs get a real HTTP 404. Keep this segment free of a
+// loading.tsx: its Suspense boundary made React outline the page into a hidden
+// <div> after the footer, invisible to crawlers that don't run JS.
 export default async function ClubLayout({
   children,
   params,
