@@ -1,4 +1,4 @@
-import { Suspense, cache } from "react"
+import { cache } from "react"
 import { notFound } from "next/navigation"
 import { getAdminClient } from "@/lib/supabase/admin"
 import {
@@ -6,7 +6,6 @@ import {
   transformTournamentToDisplay,
 } from "@/lib/tournamentUtils"
 import { getTournamentGames, getTournamentRounds, type GameDisplay } from "@/lib/gameUtils"
-import { LoadingSpinner } from "@/components/ui/loading-spinner"
 import TournamentClient from "@/components/tournament/tournament-client"
 import { Metadata } from "next"
 import { JsonLd } from "@/components/json-ld"
@@ -100,7 +99,8 @@ export default async function TournamentPage({ params }: PageProps) {
           ]),
         ]}
       />
-      <Suspense fallback={<LoadingSpinner />}>
+      {/* No Suspense boundary here: React outlines a large one into a hidden
+          <div> after the footer, so crawlers that don't run JS see an empty <main>. */}
       <TournamentClient
         tournament={tournament}
         initialGamesByRound={gamesByRound}
@@ -108,7 +108,6 @@ export default async function TournamentPage({ params }: PageProps) {
         tournamentId={tournamentId}
         registeredTeams={registeredTeams}
       />
-      </Suspense>
     </>
   )
 }
