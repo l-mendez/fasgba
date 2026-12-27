@@ -122,16 +122,35 @@ export function collectionPageJsonLd({
   ]
 }
 
+// Cuts text longer than `max` at a word boundary, ending in an ellipsis.
+function truncateAtWord(text: string, max: number): string {
+  const clean = text.replace(/\s+/g, ' ').trim()
+  if (clean.length <= max) return clean
+  const cut = clean.slice(0, max)
+  const atWord = cut.slice(0, cut.lastIndexOf(' ')).replace(/[\s,;:.·|\-–—]+$/, '')
+  return `${atWord || cut.slice(0, max - 1)}…`
+}
+
 // Search engines show ~155-160 characters; longer descriptions are cut at a
 // word boundary so snippets never end mid-word.
 const MAX_DESCRIPTION = 155
 
 export function metaDescription(text: string): string {
-  const clean = text.replace(/\s+/g, ' ').trim()
-  if (clean.length <= MAX_DESCRIPTION) return clean
-  const cut = clean.slice(0, MAX_DESCRIPTION)
-  const atWord = cut.slice(0, cut.lastIndexOf(' ')).replace(/[\s,;:.\-–—]+$/, '')
-  return `${atWord || cut.slice(0, MAX_DESCRIPTION - 1)}…`
+  return truncateAtWord(text, MAX_DESCRIPTION)
+}
+
+// Search results show ~60 characters of a title. The layout appends
+// " | FASGBA"; when that would overflow, the page title goes alone so the
+// brand doesn't push out the distinctive part. Titles past ~70 characters get
+// rewritten by search engines, so those are cut at a word boundary.
+const MAX_TITLE_WITH_BRAND = 60
+const MAX_TITLE = 70
+const TITLE_SUFFIX = ' | FASGBA'
+
+export function documentTitle(title: string): Metadata['title'] {
+  const clean = title.replace(/\s+/g, ' ').trim()
+  if (clean.length + TITLE_SUFFIX.length <= MAX_TITLE_WITH_BRAND) return clean
+  return { absolute: truncateAtWord(clean, MAX_TITLE) }
 }
 
 // Descriptions under ~70 characters ("Sistema Suizo") make search engines
@@ -162,7 +181,7 @@ export function pageMetadata({
 }): Metadata {
   description = metaDescription(description)
   return {
-    title,
+    title: documentTitle(title),
     description,
     alternates: { canonical: path },
     openGraph: {
