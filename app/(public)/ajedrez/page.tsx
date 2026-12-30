@@ -6,15 +6,17 @@ import { JsonLd } from "@/components/json-ld"
 import { PageHero } from "@/components/page-hero"
 import { loadPartidoData } from "@/lib/partido-data"
 import { PARTIDOS } from "@/lib/partidos"
-import { breadcrumbJsonLd, pageMetadata } from "@/lib/seo"
+import { collectionPageJsonLd, pageMetadata } from "@/lib/seo"
 
 // Purged with the partido pages (revalidatePartidoPages).
 export const revalidate = false
 
+const DESCRIPTION =
+  "Dónde jugar y aprender ajedrez en zona sur: clubes, clases, torneos y mejores jugadores en Avellaneda, Lanús, Lomas de Zamora, Quilmes y más."
+
 export const metadata: Metadata = pageMetadata({
   title: "Ajedrez en zona sur: dónde jugar, clases y torneos",
-  description:
-    "Dónde jugar y aprender ajedrez en zona sur: clubes, clases, torneos y mejores jugadores en Avellaneda, Lanús, Lomas de Zamora, Quilmes y más.",
+  description: DESCRIPTION,
   path: "/ajedrez",
 })
 
@@ -26,10 +28,14 @@ export default async function AjedrezZonaSurPage() {
   return (
     <>
       <JsonLd
-        data={breadcrumbJsonLd([
-          { name: "Inicio", path: "/" },
-          { name: "Ajedrez en zona sur", path: "/ajedrez" },
-        ])}
+        data={collectionPageJsonLd({
+          name: "Ajedrez en zona sur",
+          path: "/ajedrez",
+          description: DESCRIPTION,
+          // The same City entities as the organization's areaServed and each partido page.
+          about: PARTIDOS.map(({ name }) => ({ "@type": "City", name: `${name}, Buenos Aires, Argentina` })),
+          items: PARTIDOS.map(({ name, slug }) => ({ name: `Ajedrez en ${name}`, path: `/ajedrez/${slug}` })),
+        })}
       />
       <PageHero title="Ajedrez en zona sur" />
       <section className="w-full pt-6 pb-12 md:pt-8 md:pb-16">
@@ -57,6 +63,11 @@ export default async function AjedrezZonaSurPage() {
                   .filter(Boolean)
                   .join(" · ")}
               </p>
+              {clubs.length > 0 && (
+                <p className="text-sm">
+                  <span className="font-medium">Clubes:</span> {clubs.map((club) => club.name).join(", ")}
+                </p>
+              )}
               <span className="mt-auto inline-flex items-center gap-1 pt-1 text-sm font-semibold text-terracotta">
                 Ver clubes, clases y torneos
                 <ChevronRight className="h-4 w-4" />
