@@ -92,7 +92,7 @@ export function collectionPageJsonLd({
   path: string
   description?: string
   items: { name: string; path: string }[]
-  about?: JsonLdObject
+  about?: JsonLdObject | JsonLdObject[]
 }): JsonLdObject[] {
   return [
     {
